@@ -6,6 +6,14 @@
   "type": "module",
   "license": "MIT",
   "author": "Qeggs",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/qeggs-dev/dsh-session-status.git"
+  },
+  "homepage": "https://github.com/qeggs-dev/dsh-session-status#readme",
+  "bugs": {
+    "url": "https://github.com/qeggs-dev/dsh-session-status/issues"
+  },
   "keywords": [
     "dsh-plugin",
     "dsh-client-plugin",
