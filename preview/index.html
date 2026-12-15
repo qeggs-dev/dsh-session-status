@@ -79,13 +79,13 @@
   to { background-position: 100% 0, 0 0, 0 0; }
 }
 [data-row-key^="session:"]:not([class*="archived"]):has([data-dsh-session-anim="ptc"]) {
-  --dss-pink: light-dark(#ff4fa3, #ff8dcb);
-  --dss-accent: var(--dss-pink);
-  --dss-orbit-color: var(--dss-pink);
-  --dss-orbit-soft: color-mix(in srgb, var(--dss-pink) 44%, transparent);
+  --dss-red: light-dark(#ff3b30, #ff6b6b);
+  --dss-accent: var(--dss-red);
+  --dss-orbit-color: var(--dss-red);
+  --dss-orbit-soft: color-mix(in srgb, var(--dss-red) 44%, transparent);
   --dss-orbit-duration: 2.8s;
-  --dss-tool-ripple: color-mix(in srgb, var(--dss-pink) 5%, transparent);
-  --dss-tool-tint: color-mix(in srgb, color-mix(in oklch, var(--dss-pink) 40%, #fff) var(--dss-card-alpha), transparent);
+  --dss-tool-ripple: color-mix(in srgb, var(--dss-red) 5%, transparent);
+  --dss-tool-tint: color-mix(in srgb, color-mix(in oklch, var(--dss-red) 40%, #fff) var(--dss-card-alpha), transparent);
   box-shadow: inset 0 0 0 9999px var(--dss-light-bloom);
   position: relative;
   background-image: repeating-linear-gradient(90deg, transparent 0%, var(--dss-tool-ripple) 25%, transparent 50%), linear-gradient(var(--dss-floor), var(--dss-floor)), linear-gradient(var(--dss-tool-tint), var(--dss-tool-tint));
@@ -160,10 +160,10 @@
   box-shadow: 0 0 5px var(--dss-glow), 0 0 20px var(--dss-glow);
 }
 :root:where([data-ds-theme-source="dark"], [data-theme="dark"], [style*="color-scheme: dark"]) [data-row-key^="session:"]:not([class*="archived"]):has([data-dsh-session-anim="ptc"]) {
-  --dss-orbit-color: color-mix(in srgb, var(--dss-pink) 78%, #fff);
-  --dss-orbit-soft: color-mix(in srgb, var(--dss-pink) 44%, transparent);
+  --dss-orbit-color: color-mix(in srgb, var(--dss-red) 78%, #fff);
+  --dss-orbit-soft: color-mix(in srgb, var(--dss-red) 44%, transparent);
   --dss-tool-ripple: rgba(255, 255, 255, .17);
-  --dss-tool-tint: color-mix(in srgb, var(--dss-pink) 80%, transparent);
+  --dss-tool-tint: color-mix(in srgb, var(--dss-red) 80%, transparent);
   box-shadow: 0 0 5px var(--dss-glow), 0 0 20px var(--dss-glow);
 }
 :root:where([data-ds-theme-source="dark"], [data-theme="dark"], [style*="color-scheme: dark"]) [data-row-key^="session:"]:not([class*="archived"]):has([data-dsh-session-anim="approval"]) {
@@ -185,7 +185,7 @@
 .dsh-session-status-hover[data-dsh-session-status-hover="file"] { --dss-hover-accent: #3fe2ae; }
 .dsh-session-status-hover[data-dsh-session-status-hover="cua"] { --dss-hover-accent: #b392ff; }
 .dsh-session-status-hover[data-dsh-session-status-hover="tool"] { --dss-hover-accent: #f07cff; }
-.dsh-session-status-hover[data-dsh-session-status-hover="ptc"] { --dss-hover-accent: #ff83c4; }
+.dsh-session-status-hover[data-dsh-session-status-hover="ptc"] { --dss-hover-accent: #ff6b6b; }
 .dsh-session-status-hover[data-dsh-session-status-hover="approval"] { --dss-hover-accent: #ffa14a; }
 .dsh-session-status-hover[data-dsh-session-status-hover="complete"] { --dss-hover-accent: #62ea96; }
 @media (prefers-reduced-motion: reduce) {
@@ -211,7 +211,6 @@ body { margin:0; padding:18px 14px 30px; background:var(--demo-page); color:var(
 .demo-row { position:relative; width:100%; height:32px; display:flex; align-items:center; gap:8px; padding:0 8px; border-left:3px solid transparent; border-right:3px solid transparent; border-radius:12px; background-color:transparent; background-clip:padding-box; color:var(--demo-ink); }
 .demo-row:hover { background-color:color-mix(in srgb,var(--demo-ink) 6%,transparent); }
 .demo-dot { flex:none; width:7px; height:7px; border-radius:50%; background:var(--demo-dot-idle); }
-.demo-dot[data-kind="ptc"] { background:#ff5fae; box-shadow:0 0 0 3px color-mix(in srgb,#ff5fae 16%,transparent); }
 .demo-dot[data-kind="complete"] { background:var(--dsw-alias-state-success-primary,#22c55e); box-shadow:0 0 0 3px color-mix(in srgb,var(--dsw-alias-state-success-primary,#22c55e) 16%,transparent); }
 .demo-title { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:12px; }
 .demo-time { flex:none; color:var(--demo-muted); font-size:10px; }
@@ -263,7 +262,7 @@ body { margin:0; padding:18px 14px 30px; background:var(--demo-page); color:var(
   </div>
 </section>
 <section class="demo-item">
-  <div class="demo-meta"><span class="demo-state-name">PTC 源代码运行中</span><span class="demo-caption">粉色透明度渐变波纹 · 高亮沿边缘旋转 · 与工具调用同款动效</span></div>
+  <div class="demo-meta"><span class="demo-state-name">PTC 源代码运行中</span><span class="demo-caption">红色透明度渐变波纹 · 高亮沿边缘旋转 · 与工具调用同款动效</span></div>
   <div class="demo-row" data-row-key="session:preview-ptc">
     <span class="demo-dot" data-kind="ptc"></span>
     <span class="demo-title">仅运行 PTC 源代码</span>

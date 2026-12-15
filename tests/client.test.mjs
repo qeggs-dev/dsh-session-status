@@ -179,7 +179,7 @@ test('styles cover each state and include motion primitives', () => {
   assert.ok(reduced.includes(':has([data-dsh-session-anim="cua"])::before'), 'reduced motion stops the CUA edge rotation')
   assert.ok(reduced.includes(':has([data-dsh-session-anim="tool"])::before'), 'reduced motion stops the tool edge rotation')
   assert.ok(reduced.includes(':has([data-dsh-session-anim="ptc"])::before'), 'reduced motion stops the PTC-source edge rotation')
-  assert.match(CSS, /--dss-pink: light-dark\(#ff4fa3, #ff8dcb\)/)
+  assert.match(CSS, /--dss-red: light-dark\(#ff3b30, #ff6b6b\)/)
 })
 
 test('StatusHover shows state name and model-written description and follows live state changes', () => {
