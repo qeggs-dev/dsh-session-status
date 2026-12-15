@@ -153,6 +153,7 @@ window.__ModuleLoader__.load({
       '  background-repeat: no-repeat, no-repeat, no-repeat;',
       '  background-position: 0% 0, 0 0, 0 0;',
       '  animation: dss-model-flow 2.8s linear infinite;',
+      '  animation-direction: reverse;',
       '}',
       '@keyframes dss-model-flow {',
       '  from { background-position: 0% 0, 0 0, 0 0; }',

@@ -145,6 +145,7 @@ test('styles cover each state and include motion primitives', () => {
   assert.match(CSS, /repeating-linear-gradient\(90deg, transparent 0%, var\(--dss-model-ripple\) 25%, transparent 50%\)/)
   assert.match(CSS, /repeating-linear-gradient\(90deg, transparent 0%, var\(--dss-tool-ripple\) 25%, transparent 50%\)/)
   assert.match(CSS, /background-size: 200% 100%, 100% 100%, 100% 100%/)
+  assert.match(CSS, /animation-direction: reverse/)
   assert.match(CSS, /linear-gradient\(var\(--dss-floor\), var\(--dss-floor\)\)/)
   assert.match(CSS, /0\.18 \+ 0\.82 \* \(0\.5 \+ 0\.5 \* sin\(var\(--dss-ripple-phase\)/)
   assert.match(CSS, /data-ds-theme-source="dark"/)
