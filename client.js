@@ -142,14 +142,14 @@ window.__ModuleLoader__.load({
 
       /* ---- 模型输出中: a translucent pale-blue ripple flowing left to right + colour + constant outline ---- */
       sel('model') + ' {',
-      '  --dss-blue: light-dark(#0ea5e9, #38bdf8);',
+      '  --dss-blue: light-dark(#009ff5, #4cc9ff);',
       '  --dss-accent: var(--dss-blue);',
       '  --dss-model-line: var(--dss-blue);',
       '  --dss-model-ripple: color-mix(in srgb, var(--dss-blue) 50%, transparent);',
       '  --dss-model-tint: color-mix(in oklch, var(--dss-blue) 40%, #fff);',
       '  box-shadow: 0 0 0 1.5px var(--dss-model-line), 0 0 16px -8px var(--dss-blue);',
-      '  background-image: linear-gradient(90deg, transparent 0%, var(--dss-model-ripple) 50%, transparent 100%), linear-gradient(var(--dss-floor), var(--dss-floor)), linear-gradient(var(--dss-model-tint), var(--dss-model-tint));',
-      '  background-size: 58% 100%, 100% 100%, 100% 100%;',
+      '  background-image: repeating-linear-gradient(90deg, transparent 0%, var(--dss-model-ripple) 25%, transparent 50%), linear-gradient(var(--dss-floor), var(--dss-floor)), linear-gradient(var(--dss-model-tint), var(--dss-model-tint));',
+      '  background-size: 200% 100%, 100% 100%, 100% 100%;',
       '  background-repeat: no-repeat, no-repeat, no-repeat;',
       '  background-position: 0% 0, 0 0, 0 0;',
       '  animation: dss-model-flow 2.8s linear infinite;',
@@ -161,7 +161,7 @@ window.__ModuleLoader__.load({
 
       /* ---- 文件操作: two translucent green ripples oscillating in opposite directions + constant outline ---- */
       sel('file') + ' {',
-      '  --dss-green: light-dark(#10b981, #34d399);',
+      '  --dss-green: light-dark(#00c47a, #3fe2ae);',
       '  --dss-accent: var(--dss-green);',
       '  --dss-file-line: var(--dss-green);',
       '  --dss-file-ripple-a: color-mix(in srgb, var(--dss-green) 50%, transparent);',
@@ -181,7 +181,7 @@ window.__ModuleLoader__.load({
 
       /* ---- CUA: pale-purple tinted card, outline highlight orbiting its edge ---- */
       sel('cua') + ' {',
-      '  --dss-purple: light-dark(#8b5cf6, #a78bfa);',
+      '  --dss-purple: light-dark(#8b3dff, #b392ff);',
       '  --dss-accent: var(--dss-purple);',
       '  --dss-orbit-color: var(--dss-purple);',
       '  --dss-orbit-soft: color-mix(in srgb, var(--dss-purple) 44%, transparent);',
@@ -195,7 +195,7 @@ window.__ModuleLoader__.load({
 
       /* ---- 工具调用: pale-magenta card wave + outline highlight orbiting its edge ---- */
       sel('tool') + ' {',
-      '  --dss-magenta: light-dark(#d946ef, #e879f9);',
+      '  --dss-magenta: light-dark(#e12ce8, #f07cff);',
       '  --dss-accent: var(--dss-magenta);',
       '  --dss-orbit-color: var(--dss-magenta);',
       '  --dss-orbit-soft: color-mix(in srgb, var(--dss-magenta) 44%, transparent);',
@@ -203,8 +203,8 @@ window.__ModuleLoader__.load({
       '  --dss-tool-ripple: color-mix(in srgb, var(--dss-magenta) 48%, transparent);',
       '  --dss-tool-tint: color-mix(in oklch, var(--dss-magenta) 40%, #fff);',
       '  position: relative;',
-      '  background-image: linear-gradient(90deg, transparent 0%, var(--dss-tool-ripple) 50%, transparent 100%), linear-gradient(var(--dss-floor), var(--dss-floor)), linear-gradient(var(--dss-tool-tint), var(--dss-tool-tint));',
-      '  background-size: 56% 100%, 100% 100%, 100% 100%;',
+      '  background-image: repeating-linear-gradient(90deg, transparent 0%, var(--dss-tool-ripple) 25%, transparent 50%), linear-gradient(var(--dss-floor), var(--dss-floor)), linear-gradient(var(--dss-tool-tint), var(--dss-tool-tint));',
+      '  background-size: 200% 100%, 100% 100%, 100% 100%;',
       '  background-repeat: no-repeat, no-repeat, no-repeat;',
       '  background-position: 0% 0, 0 0, 0 0;',
       '  animation: dss-tool-wave 1.9s linear infinite;',
@@ -233,7 +233,7 @@ window.__ModuleLoader__.load({
 
       /* ---- 等待审批: circular radial sin() opacity ripples expanding from the centre; fading side strokes ---- */
       sel('approval') + ' {',
-      '  --dss-orange: light-dark(#f97316, #fb923c);',
+      '  --dss-orange: light-dark(#ff7a00, #ffa14a);',
       '  --dss-accent: var(--dss-orange);',
       '  --dss-orange-line: var(--dss-orange);',
       '  --dss-orange-fill: color-mix(in oklch, var(--dss-orange) 36%, #fff);',
@@ -247,7 +247,7 @@ window.__ModuleLoader__.load({
 
       /* ---- 完成任务: colourless card, constant pale-green outline ---- */
       sel('complete') + ' {',
-      '  --dss-success: light-dark(#22c55e, #4ade80);',
+      '  --dss-success: light-dark(#00c853, #62ea96);',
       '  --dss-accent: var(--dss-success);',
       '  --dss-success-line: var(--dss-success);',
       '  box-shadow: 0 0 0 1.5px var(--dss-success-line), 0 0 14px -8px var(--dss-success);',
