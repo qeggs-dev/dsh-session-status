@@ -263,7 +263,7 @@ window.__ModuleLoader__.load({
       '}',
 
       /* ---- dark theme: 50%-solid fill + white highlight wave, with a pure outer glow (no inner glow/glass) ---- */
-      DARK_ANY + ' { --dss-floor: transparent; --dss-glow: color-mix(in srgb, var(--dss-accent) 68%, transparent); text-shadow: 0 1px 2px rgba(0, 0, 0, .65), 0 0 4px rgba(0, 0, 0, .35); }',
+      DARK_ANY + ' { --dss-floor: transparent; --dss-glow: color-mix(in srgb, var(--dss-accent) 68%, transparent); }',
       DARK_ROOT + ' ' + sel('model') + ' {',
       '  --dss-model-line: color-mix(in srgb, var(--dss-blue) 78%, #fff);',
       '  --dss-model-ripple: rgba(255, 255, 255, .18);',
