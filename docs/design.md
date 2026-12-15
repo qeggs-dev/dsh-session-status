@@ -2,7 +2,7 @@
 
 | 状态 | 视觉 | 实现 |
 |---|---|---|
-| 模型输出中 | 亮蓝透明度波纹从左到右循环；描边常亮 | **波长 = 100% 容器宽**：宽 200% 的背景图上用 50% 周期的 `repeating-linear-gradient`（透明 0→亮蓝 25→透明 50），`animation-direction: reverse` 让 `background-position` 从 100% 走到 0%，同样恰好位移一个容器宽，但波自左向右；尾波从右侧离场时下一波从左侧进入（传送门式无缝循环）。叠加 16% accent floor；亮色浅蓝底 82% 不透明度；常亮描边。 |
+| 模型输出中 | 亮蓝透明度波纹从左到右循环；描边常亮 | **波长 = 100% 容器宽**：宽 200% 的背景图上用 50% 周期的 `repeating-linear-gradient`（透明 0→亮蓝 25→透明 50），`animation-direction: reverse` 让 `background-position` 从 100% 走到 0%，同样恰好位移一个容器宽，但波自左向右；尾波从右侧离场时下一波从左侧进入（传送门式无缝循环）。叠加 16% accent floor；亮色浅蓝底 50% 不透明度；常亮描边。 |
 | 文件操作 | 翠绿透明度波纹双向来回震荡；描边常亮 | 两条宽 54% 的对称透明→翠绿→透明渐变带（一从左边、一从右边出发），都叠加 16% accent floor 抬高最低值；`background-position` 在 0%/100% 间缓入缓出、反复换向；`box-shadow` 常亮描边。 |
 | CUA | 淡紫卡片；高亮沿卡片边缘旋转 | 均匀的淡紫底色；覆盖整行的圆角 conic-gradient 环，`@property --dss-orbit-angle` 驱动旋转，底环保留暗描边。 |
 | 工具调用 | 亮洋红透明度波纹；高亮沿边缘旋转 | 与模型输出同一套「波长 = 100% 容器宽」的 50% 周期重复透明度波＋16% accent floor；无缝传送门式循环 + 与 CUA 同款的旋转边缘，节拍更快。 |
@@ -11,8 +11,8 @@
 
 ## 主题与光亮
 
-- **亮色主题**：使用 `light-dark()` 亮色阶（天蓝、翠绿、紫罗兰、亮洋红、橙、绿）的 `oklch` 高色度浅色底，再把整张卡片背景叠层降到 **82% 不透明度**（`color-mix(in srgb, <tint> 82%, transparent)`），更通透。波形保持对称透明→色→透明，同时叠加 `--dss-floor: color-mix(accent 16%, transparent)` 的一层最低不透明度；审批径向 `sin()` 透明度谷底也从 0% 抬到 18%。
-- **暗色主题**：使用明亮 accent，底色保持恒定亮度；波形**不再调制 accent 的透明度**，而是叠加白色 alpha 遮罩——模型/工具为 `rgba(255,255,255,.4)`、文件为 `.42/.28`，审批的径向 `sin()` 渐变通过 `--dss-ripple-paint: #fff` 改画白色遮罩。每行增加两层边缘光：行元素 `box-shadow` 向外的 5px/20px 光晕与向内的 16px 光晕；`::after` 覆盖整张卡片，以 `backdrop-filter: blur(6px) saturate(1.45)`、白色 1px 内缘高光与斜向白色渐变做“毛玻璃”式的向内膜。`::after` 在拖动排序时主动让位，避免覆盖宿主的 dropAfter 标记。
+- **亮色主题**：使用 `light-dark()` 亮色阶（天蓝、翠绿、紫罗兰、亮洋红、橙、绿）的 `oklch` 高色度浅色底，再把整张卡片背景叠层降到 **50% 不透明度**（`--dss-card-alpha: 50%`，经 `color-mix(in srgb, <tint> var(--dss-card-alpha), transparent)`），更通透。波形保持对称透明→色→透明，同时叠加 `--dss-floor: color-mix(accent 16%, transparent)` 的一层最低不透明度；审批径向 `sin()` 透明度谷底也从 0% 抬到 18%。
+- **暗色主题**：卡片底为**不透明**的 `color-mix(in oklch, accent 32%, #101216)`，并设 `--dss-floor: transparent` 关闭透明 floor。波形**不再调制 accent 的透明度**，而是在卡底上方叠加一层白色 alpha 叠层做发光波形——模型/工具为 `rgba(255,255,255,.4)`、文件为 `.42/.28`，审批的径向 `sin()` 渐变通过 `--dss-ripple-paint: #fff` 改画白色。每行增加两层边缘光：行元素 `box-shadow` 向外的 5px/20px 光晕与向内的 16px 光晕；`::after` 覆盖整张卡片，以 `backdrop-filter: blur(6px) saturate(1.45)`、白色 1px 内缘高光与斜向白色渐变做“毛玻璃”式的向内膜。`::after` 在拖动排序时主动让位，避免覆盖宿主的 dropAfter 标记。
 
 ## 挂载方式
 
