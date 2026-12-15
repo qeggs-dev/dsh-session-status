@@ -42,7 +42,7 @@ test('client module exposes the slot marker and pure test hooks', () => {
   assert.equal(typeof mod.apply, 'function')
 })
 
-test('classification recognises CUA, file tools and generic tools', () => {
+test('classification recognises CUA, file, subagent, command and generic tools', () => {
   const { classifyTool } = loadClient().__test
   assert.equal(classifyTool('cua'), 'cua')
   assert.equal(classifyTool('cua_run_code'), 'cua')
@@ -51,7 +51,11 @@ test('classification recognises CUA, file tools and generic tools', () => {
   for (const name of ['read', 'write', 'edit', 'glob', 'grep', 'match_paths', 'apply_patch', 'diff_edit', 'fs_read', 'read_image']) {
     assert.equal(classifyTool(name), 'file', name)
   }
-  for (const name of ['run_code', 'pwsh', 'session_search', 'developer_console']) {
+  for (const name of ['subagent', 'subagent_fork']) assert.equal(classifyTool(name), 'subagent', name)
+  for (const name of ['bash', 'pwsh', 'powershell', 'sh', 'zsh', 'cmd', 'exec_command', 'run_command', 'terminal', 'terminal_send']) {
+    assert.equal(classifyTool(name), 'command', name)
+  }
+  for (const name of ['run_code', 'session_search', 'developer_console', 'list_agents', 'subagent_access', 'list_subagent_models']) {
     assert.equal(classifyTool(name), 'tool', name)
   }
 })
@@ -64,6 +68,10 @@ test('active tool priority handles nested PTC calls', () => {
   assert.equal(classifyActiveTools([{ name: 'run_code' }, { name: 'read' }]), 'file')
   assert.equal(classifyActiveTools([{ name: 'run_code' }, { name: 'read' }, { name: 'cua' }]), 'cua')
   assert.equal(classifyActiveTools([{ name: 'write' }, { name: 'grep' }]), 'file')
+  assert.equal(classifyActiveTools([{ name: 'run_code' }, { name: 'subagent' }]), 'subagent')
+  assert.equal(classifyActiveTools([{ name: 'run_code' }, { name: 'bash' }]), 'command')
+  assert.equal(classifyActiveTools([{ name: 'subagent' }, { name: 'bash' }]), 'subagent')
+  assert.equal(classifyActiveTools([{ name: 'read' }, { name: 'bash' }]), 'file')
 })
 
 test('derived state follows the required visual priority', () => {
@@ -76,10 +84,13 @@ test('derived state follows the required visual priority', () => {
   assert.equal(deriveSessionState({ running: true }, activity(['run_code', 'cua_run_code'])), 'cua')
   assert.equal(deriveSessionState({ running: true }, activity(['run_code'])), 'ptc')
   assert.equal(deriveSessionState({ running: true }, activity(['run_code', 'developer_console'])), 'tool')
+  assert.equal(deriveSessionState({ running: true }, activity(['run_code', 'subagent'])), 'subagent')
+  assert.equal(deriveSessionState({ running: true }, activity(['run_code', 'bash'])), 'command')
   assert.equal(deriveSessionState({ running: true }, null), 'model')
   assert.equal(deriveSessionState({ running: false, completionUnread: true, completionFailed: false }, activity([])), 'complete')
   assert.equal(deriveSessionState({ running: false, completionUnread: true, completionFailed: false }, activity([])), 'complete')
-  assert.equal(deriveSessionState({ running: false, completionUnread: true, completionFailed: true }, activity([])), null)
+  assert.equal(deriveSessionState({ running: false, completionUnread: true, completionFailed: true }, activity([])), 'error')
+  assert.equal(deriveSessionState({ running: false, completionUnread: false, completionFailed: true }, activity([])), null)
   assert.equal(deriveSessionState({ running: false, completionUnread: false }, activity([])), null)
   assert.equal(deriveSessionState({ running: false, completionUnread: false }, activity([])), null)
   assert.equal(deriveSessionState(undefined, undefined), null)
@@ -130,7 +141,7 @@ test('StatusMarker reads both root hooks and emits the marker attribute', () => 
 test('styles cover each state and include motion primitives', () => {
   const { CSS, MARKER_ATTR, RIPPLE_CYCLES } = loadClient().__test
   assert.match(CSS, new RegExp('\\[' + MARKER_ATTR + '\\]'))
-  for (const state of ['model', 'file', 'cua', 'tool', 'ptc', 'approval', 'complete']) {
+  for (const state of ['model', 'file', 'cua', 'tool', 'subagent', 'command', 'ptc', 'approval', 'error', 'complete']) {
     assert.match(CSS, new RegExp('data-dsh-session-anim="' + state + '"'))
   }
   for (const animation of ['dss-model-flow', 'dss-file-oscillate', 'dss-tool-wave', 'dss-approval-ripple', 'dss-orbit-spin']) {
@@ -179,7 +190,12 @@ test('styles cover each state and include motion primitives', () => {
   assert.ok(reduced.includes(':has([data-dsh-session-anim="cua"])::before'), 'reduced motion stops the CUA edge rotation')
   assert.ok(reduced.includes(':has([data-dsh-session-anim="tool"])::before'), 'reduced motion stops the tool edge rotation')
   assert.ok(reduced.includes(':has([data-dsh-session-anim="ptc"])::before'), 'reduced motion stops the PTC-source edge rotation')
+  assert.ok(reduced.includes(':has([data-dsh-session-anim="subagent"])::before'), 'reduced motion stops the subagent edge rotation')
+  assert.ok(reduced.includes(':has([data-dsh-session-anim="command"])::before'), 'reduced motion stops the command edge rotation')
   assert.match(CSS, /--dss-red: light-dark\(#ff3b30, #ff6b6b\)/)
+  assert.match(CSS, /--dss-yellow: light-dark\(#eab308, #facc15\)/)
+  assert.match(CSS, /--dss-deep-blue: light-dark\(#1d4ed8, #2563eb\)/)
+  assert.match(CSS, /--dss-deep-red: light-dark\(#b91c1c, #dc2626\)/)
 })
 
 test('StatusHover shows state name and model-written description and follows live state changes', () => {
@@ -233,7 +249,12 @@ test('hover description priority: review text > file target > tool name > defaul
   assert.equal(hoverDescription('model', [], props), STATE_LABELS.zh.stateModelDescription)
   assert.equal(hoverDescription('ptc', [{ id: 'p', name: 'run_code', description: '执行分析脚本' }], props), '执行分析脚本')
   assert.equal(hoverDescription('ptc', [{ id: 'p', name: 'run_code' }], props), '正在调用工具：run_code')
+  assert.equal(hoverDescription('subagent', [{ id: 'a', name: 'subagent', description: '委派子任务' }], props), '委派子任务')
+  assert.equal(hoverDescription('subagent', [{ id: 'a', name: 'subagent' }], props), '正在调用工具：subagent')
+  assert.equal(hoverDescription('command', [{ id: 'b', name: 'pwsh', description: '运行测试' }], props), '运行测试')
+  assert.equal(hoverDescription('command', [{ id: 'b', name: 'pwsh' }], props), '正在调用工具：pwsh')
   assert.equal(hoverDescription('approval', [], props), STATE_LABELS.zh.stateApprovalDescription)
+  assert.equal(hoverDescription('error', [], props), STATE_LABELS.zh.stateErrorDescription)
   assert.equal(hoverDescription('complete', [], props), STATE_LABELS.zh.stateCompleteDescription)
 })
 

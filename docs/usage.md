@@ -7,13 +7,16 @@
 1. **等待审批/互动**：`useSessionStatus` 的 `pendingInteraction` 非空。审批、提问题、计划审查都使用这一态。
 2. **CUA**：会话运行中，任一活跃工具名匹配 `cua`、`cua_*`、`computer-use`、`mcp__cua_*`。
 3. **文件操作**：会话运行中，任一活跃工具名属于 `read`、`write`、`edit`、`apply_patch`、`diff_edit`、`glob`、`grep`、`match_paths`、`str_replace_editor`、`read_image` 等文件工具。
-4. **工具调用**：会话运行中还有其它活跃工具（包括 `run_code` 已经派发子工具时）。
-5. **PTC 源代码运行中**：会话运行中，活跃工具只有 `run_code`，尚未派发任何子工具调用。红色卡片，动效与工具调用完全一致；一旦子调用出现，仍按上面的优先级着色。
-6. **模型输出中**：会话运行中但没有活跃工具（等待模型或流式输出）。
-7. **完成任务**：不在运行且无待处理互动，官方状态 `completionUnread === true` 且 `completionFailed !== true`——就是 DSH 侧边栏未读完成的小绿点。已读后、或小绿点消失时，本插件也不再显示完成描边。
-8. **无装饰**：空白会话、已读完成、失败或没有上述状态的会话。
+4. **派发子代理**：会话运行中，活跃工具名是 `subagent` 或 `subagent_fork`。黄色卡片，动效与工具调用一致。
+5. **执行命令**：会话运行中，活跃工具名是命令/终端工具（`pwsh`、`bash`、`powershell`、`sh`、`zsh`、`fish`、`cmd`、`shell`、`exec`、`exec_command`、`execute_command`、`run_command`、`run_shell`、`terminal` 或 `terminal_*`）。深蓝色卡片，动效与工具调用一致。
+6. **工具调用**：会话运行中还有其它活跃工具（包括 `run_code` 已经派发子工具时）。
+7. **PTC 源代码运行中**：会话运行中，活跃工具只有 `run_code`，尚未派发任何子工具调用。红色卡片，动效与工具调用完全一致；一旦子调用出现，仍按上面的优先级着色。
+8. **模型输出中**：会话运行中但没有活跃工具（等待模型或流式输出）。
+9. **未读的错误**：不在运行且无待处理互动，官方 `completionUnread === true && completionFailed === true`——执行过程中出错导致会话循环停止，而且用户还没看过会话内容。无色卡片，深红描边常亮；已读后消失。
+10. **完成任务**：不在运行且无待处理互动，官方状态 `completionUnread === true` 且 `completionFailed !== true`——就是 DSH 侧边栏未读完成的小绿点。已读后、或小绿点消失时，本插件也不再显示完成描边。
+11. **无装饰**：空白会话、已读完成、没有上述状态的会话。
 
-正在运行的嵌套 `run_code` 子调用同样可见：`run_code` 为父调用，`read` 等子调用由 `tool/ptc-dispatch-start` / `tool/ptc-dispatch` 更新；多个活跃工具时 CUA 优先于文件，文件优先于普通工具。若活跃列表里只有 `run_code` 而没有其它工具，则显示红色 PTC 源代码态。
+正在运行的嵌套 `run_code` 子调用同样可见：`run_code` 为父调用，`read` 等子调用由 `tool/ptc-dispatch-start` / `tool/ptc-dispatch` 更新；多个活跃工具时 CUA 优先于文件，文件优先于子代理，子代理优先于命令，命令优先于普通工具。若活跃列表里只有 `run_code` 而没有其它工具，则显示红色 PTC 源代码态。
 
 ## 何时刷新
 

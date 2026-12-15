@@ -6,8 +6,11 @@
 | 文件操作 | 翠绿透明度波纹双向来回震荡；描边常亮 | 两条宽 54% 的对称透明→翠绿→透明渐变带（一从左边、一从右边出发），都叠加 2% accent floor 抬高最低值（波纹 alpha 5%/3%，亮色背景层统一按 0.10 缩放）；`background-position` 在 0%/100% 间缓入缓出、反复换向；`box-shadow` 常亮描边。 |
 | CUA | 淡紫卡片；高亮沿卡片边缘旋转 | 均匀的淡紫底色；覆盖整行的圆角 conic-gradient 环，`@property --dss-orbit-angle` 驱动旋转，底环保留暗描边。 |
 | 工具调用 | 亮洋红透明度波纹；高亮沿边缘旋转 | 与模型输出同一套「波长 = 100% 容器宽」的 50% 周期重复透明度波＋2% accent floor（亮色）；无缝传送门式循环 + 与 CUA 同款的旋转边缘，节拍更快。 |
-| PTC 源代码运行中 | 红色透明度波纹；高亮沿边缘旋转，其余动效与工具调用一致 | 仅当活跃工具列表全是 `run_code`（没有派生的文件/CUA/其它工具调用）时进入。复用工具调用的 200% 重复透明度波（1.9s 循环）与旋转环（2.8s），accent 换为红色 `light-dark(#ff3b30,#ff6b6b)`。存在子工具时仍按 CUA > 文件 > 其它工具着色。 |
+| PTC 源代码运行中 | 红色透明度波纹；高亮沿边缘旋转，其余动效与工具调用一致 | 仅当活跃工具列表全是 `run_code`（没有派生的文件/CUA/其它工具调用）时进入。复用工具调用的 200% 重复透明度波（1.9s 循环）与旋转环（2.8s），accent 换为红色 `light-dark(#ff3b30,#ff6b6b)`。存在子工具时仍按 CUA > 文件 > 子代理 > 命令 > 其它工具着色。 |
+| 派发子代理 | 黄色透明度波纹；高亮沿边缘旋转，其余动效与工具调用一致 | 当活跃工具有 `subagent` 或 `subagent_fork` 时进入，优先于通用工具与 PTC 源态。复用工具调用的同套 200% 重复透明度波（1.9s 循环）与 2.8s 旋转环，accent 换为黄色 `light-dark(#eab308,#facc15)`。 |
+| 执行命令 | 深蓝色透明度波纹；高亮沿边缘旋转，其余动效与工具调用一致 | 当活跃工具有 `pwsh` / `bash` / `powershell` / `sh` / `zsh` / `fish` / `cmd` / `shell` / `exec` / `exec_command` / `execute_command` / `run_command` / `run_shell` / `terminal` 或 `terminal_*` 时进入。复用工具调用的同套波纹与 2.8s 旋转环，accent 换为深蓝 `light-dark(#1d4ed8,#2563eb)`。 |
 | 等待审批/互动 | 淡橙正圆径向透明度涟漪从中心向外；与其它状态一致的完整淡橙 1.5px 四边描边 | `radial-gradient(circle farthest-side at center, …)` 的 65 个 stop 以 `sin(var(--dss-ripple-phase) - k r)` 调制透明度，`@property --dss-ripple-phase` 让波峰向边缘传播；宽行 `farthest-side` 半径是半个容器宽，1.25 周期对应波长 `0.5W / 1.25 = 0.4W`。正圆超出行的部分由元素边缘裁切。描边由 `box-shadow` 的 1.5px `var(--dss-orange-line)` 环构成（与模型/文件/完成态的常亮描边同一做法），不再只有左右渐隐边。 |
+| 未读的错误 | 无色卡片，深红描边常亮 | 不在运行且无待处理互动时，官方 `completionUnread === true && completionFailed === true`（执行出错导致会话循环停止、用户尚未读）进入。背景为 none，只留 1.5px 深红描边与轻微光晕，accent 为 `light-dark(#b91c1c,#dc2626)`。已读后消失。 |
 | 完成任务 | 无色卡片，淡绿描边常亮 | 不铺背景图；只保留 `box-shadow` 的 1.5px 浅绿内/外边与轻微光晕。 |
 
 ## 主题与光亮

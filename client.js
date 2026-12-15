@@ -28,20 +28,27 @@ window.__ModuleLoader__.load({
 
     const STATE_LABEL_KEYS = {
       model: 'stateModel', file: 'stateFile', cua: 'stateCua',
-      tool: 'stateTool', ptc: 'statePtc', approval: 'stateApproval', complete: 'stateComplete',
+      tool: 'stateTool', subagent: 'stateSubagent', command: 'stateCommand', ptc: 'statePtc',
+      approval: 'stateApproval', error: 'stateError', complete: 'stateComplete',
     }
     const STATE_DESCRIPTION_KEYS = {
       model: 'stateModelDescription', file: 'stateFileDescription', cua: 'stateCuaDescription',
-      tool: 'stateToolDescription', ptc: 'statePtcDescription', approval: 'stateApprovalDescription', complete: 'stateCompleteDescription',
+      tool: 'stateToolDescription', subagent: 'stateSubagentDescription', command: 'stateCommandDescription',
+      ptc: 'statePtcDescription', approval: 'stateApprovalDescription',
+      error: 'stateErrorDescription', complete: 'stateCompleteDescription',
     }
     const STATE_LABELS = {
       zh: {
         stateModel: '模型输出中', stateFile: '正在操作文件', stateCua: '正在操作电脑',
-        stateTool: '正在调用工具', statePtc: '正在运行 PTC 代码', stateApproval: '等待审批或互动', stateComplete: '任务已完成',
+        stateTool: '正在调用工具', stateSubagent: '正在派发子代理', stateCommand: '正在执行命令',
+        statePtc: '正在运行 PTC 代码', stateApproval: '等待审批或互动', stateError: '未读的错误', stateComplete: '任务已完成',
         stateModelDescription: '模型正在阅读上下文、权衡下一步，并组织回复文本。',
         stateFileDescription: '正在读取、搜索或修改文件，为当前任务收集和整理材料。',
         stateCuaDescription: '正在查看屏幕，并通过点击、输入等方式操作电脑。',
         stateToolDescription: '正在调用工具执行任务；接下来会根据返回结果继续推理。',
+        stateSubagentDescription: '正在派发子代理执行子任务，等待它返回结果。',
+        stateCommandDescription: '正在执行命令，并等待命令输出。',
+        stateErrorDescription: '上一次执行出错并停止了会话循环；你还没有读过这次结果。',
         statePtcDescription: '正在运行 PTC 源代码，尚未调用任何工具。',
         stateApprovalDescription: '正在等待你确认或补充信息，收到回应后会继续处理。',
         stateCompleteDescription: '这一轮任务已经完成；会话仍处于未读状态，打开后提醒会消失。',
@@ -51,12 +58,16 @@ window.__ModuleLoader__.load({
       en: {
         stateModel: 'Model is generating a response', stateFile: 'File operation in progress',
         stateCua: 'Computer use in progress', stateTool: 'Tool call in progress',
-        statePtc: 'Running PTC code',
-        stateApproval: 'Waiting for approval or interaction', stateComplete: 'Task completed',
+        stateSubagent: 'Dispatching a subagent', stateCommand: 'Running a command',
+        statePtc: 'Running PTC code', stateApproval: 'Waiting for approval or interaction',
+        stateError: 'Unread error', stateComplete: 'Task completed',
         stateModelDescription: 'The model is reading the context, weighing its next step, and composing a response.',
         stateFileDescription: 'Reading, searching, or editing files to gather and shape what this task needs.',
         stateCuaDescription: 'Looking at the screen and operating the computer with clicks and typing.',
         stateToolDescription: 'Calling a tool to carry out the task; the next step follows from its result.',
+        stateSubagentDescription: 'Dispatching a subagent for a delegated task and waiting for its result.',
+        stateCommandDescription: 'Running a command and waiting for its output.',
+        stateErrorDescription: 'The last run failed and stopped the session loop; you have not read this result yet.',
         statePtcDescription: 'Running PTC source code without an active tool call.',
         stateApprovalDescription: 'Waiting for your confirmation or input before continuing the task.',
         stateCompleteDescription: 'This turn is complete; the conversation is still marked unread and will clear when opened.',
@@ -81,6 +92,12 @@ window.__ModuleLoader__.load({
       'read_image_delta', 'trash',
     ])
 
+    const SUBAGENT_TOOLS = new Set(['subagent', 'subagent_fork'])
+    const COMMAND_TOOLS = new Set([
+      'bash', 'pwsh', 'powershell', 'sh', 'zsh', 'fish', 'cmd', 'shell', 'exec',
+      'exec_command', 'execute_command', 'run_command', 'run_shell', 'terminal',
+    ])
+
     function toolName(name) {
       return typeof name === 'string' ? name.trim().toLowerCase() : ''
     }
@@ -93,6 +110,8 @@ window.__ModuleLoader__.load({
       if (FILE_TOOLS.has(normalized)
         || /^(?:fs|file)[_-]/.test(normalized)
         || /^(?:read|write|edit)[_-](?:file|text|image)/.test(normalized)) return 'file'
+      if (SUBAGENT_TOOLS.has(normalized)) return 'subagent'
+      if (COMMAND_TOOLS.has(normalized) || /^terminal(?:$|_)/.test(normalized)) return 'command'
       return 'tool'
     }
 
@@ -105,6 +124,8 @@ window.__ModuleLoader__.load({
     function classifyActiveTools(active) {
       if (!Array.isArray(active) || active.length === 0) return null
       let sawFile = false
+      let sawSubagent = false
+      let sawCommand = false
       let sawPtc = false
       let sawOtherTool = false
       for (const entry of active) {
@@ -112,27 +133,32 @@ window.__ModuleLoader__.load({
         const kind = classifyTool(name)
         if (kind === 'cua') return 'cua'
         if (kind === 'file') { sawFile = true; continue }
+        if (kind === 'subagent') { sawSubagent = true; continue }
+        if (kind === 'command') { sawCommand = true; continue }
         if (name === 'run_code') sawPtc = true
         else sawOtherTool = true
       }
       if (sawFile) return 'file'
+      if (sawSubagent) return 'subagent'
+      if (sawCommand) return 'command'
       if (sawOtherTool) return 'tool'
       return sawPtc ? 'ptc' : null
     }
 
     /**
      * Map official Session status facts and our activity projection to one
-     * of the seven drawn states. Priority:
-     * pending interaction > CUA > file tool > other tool > PTC source only
-     * (run_code with no child tool call) > model output > unread complete > none.
+     * of the ten drawn states. Priority:
+     * pending interaction > CUA > file tool > subagent > command > other tool
+     * > PTC source only (run_code with no child tool call) > model output >
+     * unread error (failed, unread completion) > unread complete > none.
      */
     function deriveSessionState(status, activity) {
       if (status && status.pendingInteraction) return 'approval'
       if (status && status.running === true) {
         return classifyActiveTools(activity && activity.active) || 'model'
       }
-      // DSH's small green dot is completionUnread (and not its red failure state).
-      if (status && status.completionUnread === true && status.completionFailed !== true) return 'complete'
+      // Official completionUnread drives the reminder; completionFailed marks the unread error.
+      if (status && status.completionUnread === true) return status.completionFailed === true ? 'error' : 'complete'
       return null
     }
 
@@ -147,6 +173,8 @@ window.__ModuleLoader__.load({
     const ANY = ROW + ':has(' + MARKER + ')'
     const RING = ROW + ':not([class*="dropBefore"]):not([class*="dropAfter"]):has([' + MARKER_ATTR + '="cua"])::before, '
       + ROW + ':not([class*="dropBefore"]):not([class*="dropAfter"]):has([' + MARKER_ATTR + '="tool"])::before, '
+      + ROW + ':not([class*="dropBefore"]):not([class*="dropAfter"]):has([' + MARKER_ATTR + '="subagent"])::before, '
+      + ROW + ':not([class*="dropBefore"]):not([class*="dropAfter"]):has([' + MARKER_ATTR + '="command"])::before, '
       + ROW + ':not([class*="dropBefore"]):not([class*="dropAfter"]):has([' + MARKER_ATTR + '="ptc"])::before'
     const DARK_ROOT = ':root:where([data-ds-theme-source="dark"], [data-theme="dark"], [style*="color-scheme: dark"])'
     const DARK_ANY = DARK_ROOT + ' ' + ANY
@@ -277,6 +305,44 @@ window.__ModuleLoader__.load({
       '  animation: dss-tool-wave 1.9s linear infinite;',
       '}',
 
+
+      /* ---- subagent dispatch: yellow card, same wave/orbit motion as tool call ---- */
+      sel('subagent') + ' {',
+      '  --dss-yellow: light-dark(#eab308, #facc15);',
+      '  --dss-accent: var(--dss-yellow);',
+      '  --dss-orbit-color: var(--dss-yellow);',
+      '  --dss-orbit-soft: color-mix(in srgb, var(--dss-yellow) 44%, transparent);',
+      '  --dss-orbit-duration: 2.8s;',
+      '  --dss-tool-ripple: color-mix(in srgb, var(--dss-yellow) 5%, transparent);',
+      '  --dss-tool-tint: color-mix(in srgb, color-mix(in oklch, var(--dss-yellow) 40%, #fff) var(--dss-card-alpha), transparent);',
+      '  box-shadow: inset 0 0 0 9999px var(--dss-light-bloom);',
+      '  position: relative;',
+      '  background-image: repeating-linear-gradient(90deg, transparent 0%, var(--dss-tool-ripple) 25%, transparent 50%), linear-gradient(var(--dss-floor), var(--dss-floor)), linear-gradient(var(--dss-tool-tint), var(--dss-tool-tint));',
+      '  background-size: 200% 100%, 100% 100%, 100% 100%;',
+      '  background-repeat: no-repeat, no-repeat, no-repeat;',
+      '  background-position: 0% 0, 0 0, 0 0;',
+      '  animation: dss-tool-wave 1.9s linear infinite;',
+      '}',
+
+
+      /* ---- command execution: deep-blue card, same wave/orbit motion as tool call ---- */
+      sel('command') + ' {',
+      '  --dss-deep-blue: light-dark(#1d4ed8, #2563eb);',
+      '  --dss-accent: var(--dss-deep-blue);',
+      '  --dss-orbit-color: var(--dss-deep-blue);',
+      '  --dss-orbit-soft: color-mix(in srgb, var(--dss-deep-blue) 44%, transparent);',
+      '  --dss-orbit-duration: 2.8s;',
+      '  --dss-tool-ripple: color-mix(in srgb, var(--dss-deep-blue) 5%, transparent);',
+      '  --dss-tool-tint: color-mix(in srgb, color-mix(in oklch, var(--dss-deep-blue) 40%, #fff) var(--dss-card-alpha), transparent);',
+      '  box-shadow: inset 0 0 0 9999px var(--dss-light-bloom);',
+      '  position: relative;',
+      '  background-image: repeating-linear-gradient(90deg, transparent 0%, var(--dss-tool-ripple) 25%, transparent 50%), linear-gradient(var(--dss-floor), var(--dss-floor)), linear-gradient(var(--dss-tool-tint), var(--dss-tool-tint));',
+      '  background-size: 200% 100%, 100% 100%, 100% 100%;',
+      '  background-repeat: no-repeat, no-repeat, no-repeat;',
+      '  background-position: 0% 0, 0 0, 0 0;',
+      '  animation: dss-tool-wave 1.9s linear infinite;',
+      '}',
+
       RING + ' {',
       '  content: "";',
       '  position: absolute;',
@@ -320,6 +386,16 @@ window.__ModuleLoader__.load({
       '  animation: none;',
       '}',
 
+      /* ---- unread error: colourless card, constant deep-red outline ---- */
+      sel('error') + ' {',
+      '  --dss-deep-red: light-dark(#b91c1c, #dc2626);',
+      '  --dss-accent: var(--dss-deep-red);',
+      '  --dss-error-line: var(--dss-deep-red);',
+      '  box-shadow: 0 0 0 1.5px var(--dss-error-line), 0 0 14px -8px var(--dss-deep-red);',
+      '  background-image: none;',
+      '  animation: none;',
+      '}',
+
       /* ---- dark theme: 50%-solid fill + white highlight wave, with a pure outer glow (no inner glow/glass) ---- */
       DARK_ANY + ' { --dss-floor: transparent; --dss-glow: color-mix(in srgb, var(--dss-accent) 68%, transparent); }',
       DARK_ROOT + ' ' + sel('model') + ' {',
@@ -355,6 +431,20 @@ window.__ModuleLoader__.load({
       '  --dss-tool-tint: color-mix(in srgb, var(--dss-red) 80%, transparent);',
       '  box-shadow: 0 0 5px var(--dss-glow), 0 0 20px var(--dss-glow);',
       '}',
+DARK_ROOT + ' ' + sel('subagent') + ' {',
+      '  --dss-orbit-color: color-mix(in srgb, var(--dss-yellow) 78%, #fff);',
+      '  --dss-orbit-soft: color-mix(in srgb, var(--dss-yellow) 44%, transparent);',
+      '  --dss-tool-ripple: rgba(255, 255, 255, .17);',
+      '  --dss-tool-tint: color-mix(in srgb, var(--dss-yellow) 80%, transparent);',
+      '  box-shadow: 0 0 5px var(--dss-glow), 0 0 20px var(--dss-glow);',
+      '}',
+      DARK_ROOT + ' ' + sel('command') + ' {',
+      '  --dss-orbit-color: color-mix(in srgb, var(--dss-deep-blue) 78%, #fff);',
+      '  --dss-orbit-soft: color-mix(in srgb, var(--dss-deep-blue) 44%, transparent);',
+      '  --dss-tool-ripple: rgba(255, 255, 255, .17);',
+      '  --dss-tool-tint: color-mix(in srgb, var(--dss-deep-blue) 80%, transparent);',
+      '  box-shadow: 0 0 5px var(--dss-glow), 0 0 20px var(--dss-glow);',
+      '}',
       DARK_ROOT + ' ' + sel('approval') + ' {',
       '  --dss-ripple-paint: #fff;',
       '  background-image: ' + DARK_APPROVAL_RIPPLE + ', linear-gradient(var(--dss-orange-fill), var(--dss-orange-fill));',
@@ -364,6 +454,10 @@ window.__ModuleLoader__.load({
       DARK_ROOT + ' ' + sel('complete') + ' {',
       '  --dss-success-line: color-mix(in srgb, var(--dss-success) 80%, #fff);',
       '  box-shadow: 0 0 0 1.5px var(--dss-success-line), 0 0 5px var(--dss-glow), 0 0 20px var(--dss-glow);',
+      '}',
+      DARK_ROOT + ' ' + sel('error') + ' {',
+      '  --dss-error-line: color-mix(in srgb, var(--dss-deep-red) 80%, #fff);',
+      '  box-shadow: 0 0 0 1.5px var(--dss-error-line), 0 0 5px var(--dss-glow), 0 0 20px var(--dss-glow);',
       '}',
 
       /* ---- native Session hover card: state type name + model-written description ---- */
@@ -376,8 +470,11 @@ window.__ModuleLoader__.load({
       '.dsh-session-status-hover[data-dsh-session-status-hover="file"] { --dss-hover-accent: #3fe2ae; }',
       '.dsh-session-status-hover[data-dsh-session-status-hover="cua"] { --dss-hover-accent: #b392ff; }',
       '.dsh-session-status-hover[data-dsh-session-status-hover="tool"] { --dss-hover-accent: #f07cff; }',
+      '.dsh-session-status-hover[data-dsh-session-status-hover="subagent"] { --dss-hover-accent: #facc15; }',
+      '.dsh-session-status-hover[data-dsh-session-status-hover="command"] { --dss-hover-accent: #2563eb; }',
       '.dsh-session-status-hover[data-dsh-session-status-hover="ptc"] { --dss-hover-accent: #ff6b6b; }',
       '.dsh-session-status-hover[data-dsh-session-status-hover="approval"] { --dss-hover-accent: #ffa14a; }',
+      '.dsh-session-status-hover[data-dsh-session-status-hover="error"] { --dss-hover-accent: #dc2626; }',
       '.dsh-session-status-hover[data-dsh-session-status-hover="complete"] { --dss-hover-accent: #62ea96; }',
 
       '@media (prefers-reduced-motion: reduce) {',
@@ -426,7 +523,7 @@ window.__ModuleLoader__.load({
     /** Newest active tool responsible for the currently displayed tool state. */
     function activeToolForState(state, active) {
       if (!Array.isArray(active) || active.length === 0) return null
-      if (state !== 'cua' && state !== 'file' && state !== 'tool' && state !== 'ptc') return null
+      if (state !== 'cua' && state !== 'file' && state !== 'tool' && state !== 'subagent' && state !== 'command' && state !== 'ptc') return null
       for (let i = active.length - 1; i >= 0; i--) {
         const entry = active[i]
         if (!entry || typeof entry.name !== 'string') continue
@@ -447,7 +544,7 @@ window.__ModuleLoader__.load({
      */
     function hoverDescription(state, active, props) {
       const fallback = localizedStateText(props, STATE_DESCRIPTION_KEYS[state])
-      if (state === 'model' || state === 'approval' || state === 'complete') return fallback
+      if (state === 'model' || state === 'approval' || state === 'complete' || state === 'error') return fallback
       const tool = activeToolForState(state, active)
       if (tool === null) return fallback
       if (typeof tool.description === 'string' && tool.description.length > 0) return tool.description
