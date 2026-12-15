@@ -10,7 +10,7 @@ const names = s => s.active.map(entry => entry.name)
 
 test('initial state and unrelated events keep their identity', () => {
   const a = state()
-  assert.deepEqual(a, { active: [], outcome: null })
+  assert.deepEqual(a, { active: [] })
   assert.equal(applyActivityEvent(a, { type: 'user/message', data: {} }), a)
   assert.equal(applyActivityEvent(a, { type: 'assistant/message', data: {} }), a)
   assert.equal(applyActivityEvent(a, null), a)
@@ -36,21 +36,23 @@ test('a parent run_code and nested file tool coexist; removing the child keeps t
   assert.deepEqual(names(a), [])
 })
 
-test('turn/end clears in-flight tools and records the outcome; turn/start clears it', () => {
-  let a = applyActivityEvent(state(), { type: 'tool/call', data: { callId: 'c', name: 'cua' } })
+test('turn boundaries clear in-flight tools; unrelated empty-turn events keep identity', () => {
+  const empty = state()
+  assert.equal(applyActivityEvent(empty, { type: 'turn/end', data: { reason: { kind: 'completed' } } }), empty)
+  assert.equal(applyActivityEvent(empty, { type: 'turn/start', data: { turn: 2 } }), empty)
+  let a = applyActivityEvent(empty, { type: 'tool/call', data: { callId: 'c', name: 'cua' } })
   a = applyActivityEvent(a, { type: 'turn/end', data: { reason: { kind: 'completed' } } })
-  assert.deepEqual(a, { active: [], outcome: 'completed' })
-  assert.equal(applyActivityEvent(a, { type: 'turn/end', data: { reason: { kind: 'completed' } } }), a)
-  const b = applyActivityEvent(a, { type: 'turn/start', data: { turn: 2 } })
-  assert.deepEqual(b, { active: [], outcome: null })
+  assert.deepEqual(a, { active: [] })
+  let b = applyActivityEvent(empty, { type: 'tool/call', data: { callId: 'c', name: 'cua' } })
+  b = applyActivityEvent(b, { type: 'turn/start', data: { turn: 2 } })
+  assert.deepEqual(b, { active: [] })
 })
 
 test('stateSchema accepts the JSON shape and rejects malformed values', () => {
   const valid = state()
   assert.equal(activitySchema.parse(valid), valid)
-  assert.throws(() => activitySchema.parse({ active: 'x', outcome: null }), /active/)
-  assert.throws(() => activitySchema.parse({ active: [], outcome: 3 }), /outcome/)
-  assert.throws(() => activitySchema.parse({ active: [{ id: 'a' }], outcome: null }), /active tool/)
+  assert.throws(() => activitySchema.parse({ active: 'x' }), /active/)
+  assert.throws(() => activitySchema.parse({ active: [{ id: 'a' }] }), /active tool/)
 })
 
 test('definition is wired as a summary-visible projection', () => {

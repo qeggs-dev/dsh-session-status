@@ -2,10 +2,10 @@
  * @local/dsh-session-status — Client half.
  *
  * Adds one visually hidden, no-layout marker to the official sidebar.session.row.trailing slot
- * for every non-blank Session row. The marker state comes from the root
- * useSessionStatus hook (running / pending interaction) and the Session
- * summary projection dshSessionStatusActivity (live tool names / last turn
- * outcome). A single injected stylesheet turns that marker into a tinted
+ * for every non-blank Session row. The state comes from the root
+ * useSessionStatus hook (running / pending interaction / unread completion)
+ * and the Session summary projection dshSessionStatusActivity (live tool
+ * names). A single injected stylesheet turns that marker into a tinted
  * animated card on the host row with :has(); no host component is replaced
  * and no other plugin's DOM is read.
  */
@@ -92,7 +92,8 @@ window.__ModuleLoader__.load({
       if (status && status.running === true) {
         return classifyActiveTools(activity && activity.active) || 'model'
       }
-      if (activity && activity.outcome === 'completed') return 'complete'
+      // DSH's small green dot is completionUnread (and not its red failure state).
+      if (status && status.completionUnread === true && status.completionFailed !== true) return 'complete'
       return null
     }
 
@@ -108,9 +109,26 @@ window.__ModuleLoader__.load({
     const RING = ROW + ':not([class*="dropBefore"]):not([class*="dropAfter"]):has([' + MARKER_ATTR + '="cua"])::before, '
       + ROW + ':not([class*="dropBefore"]):not([class*="dropAfter"]):has([' + MARKER_ATTR + '="tool"])::before'
 
+    /* A radial trigonometric opacity profile: alpha(r, t) = envelope(r) * (1 + sin(phase(t) - k r)) / 2. */
+    function approvalRippleGradient() {
+      const stops = []
+      const count = 64
+      const cycles = 4.5
+      for (let i = 0; i <= count; i++) {
+        const p = i / count
+        const angle = (p * Math.PI * 2 * cycles).toFixed(4)
+        const peak = (36 * Math.pow(1 - p, 0.8)).toFixed(2)
+        const mix = 'color-mix(in srgb, var(--dss-orange) calc(' + peak + '% * (0.5 + 0.5 * sin(var(--dss-ripple-phase) - ' + angle + 'rad))), transparent)'
+        stops.push(mix + ' ' + (p * 100).toFixed(2) + '%')
+      }
+      return 'radial-gradient(circle farthest-side at center, ' + stops.join(', ') + ')'
+    }
+    const APPROVAL_RIPPLE = approvalRippleGradient()
+
     const CSS = [
       '/* dsh-session-status: host row animations */',
       '@property --dss-orbit-angle { syntax: "<angle>"; inherits: false; initial-value: 0deg; }',
+      '@property --dss-ripple-phase { syntax: "<angle>"; inherits: false; initial-value: 0deg; }',
       ANY + ' { background-clip: border-box; background-origin: border-box; }',
 
       /* ---- 模型输出中: a translucent pale-blue ripple flowing left to right + colour + constant outline ---- */
@@ -200,23 +218,18 @@ window.__ModuleLoader__.load({
       '}',
       '@keyframes dss-orbit-spin { to { --dss-orbit-angle: 360deg; } }',
 
-      /* ---- 等待审批: pale-orange ripples expanding from the centre; only fading side strokes ---- */
+      /* ---- 等待审批: circular radial sin() opacity ripples expanding from the centre; fading side strokes ---- */
       sel('approval') + ' {',
       '  --dss-orange: var(--dsw-alias-state-warn-primary, #f59e0b);',
       '  --dss-orange-line: color-mix(in srgb, var(--dss-orange) 58%, #fff);',
-      '  --dss-orange-ripple: color-mix(in srgb, var(--dss-orange) 40%, transparent);',
-      '  --dss-orange-tint: color-mix(in srgb, var(--dss-orange) 15%, transparent);',
-      '  --dss-orange-soft: color-mix(in srgb, var(--dss-orange) 7%, transparent);',
-      '  background-image: radial-gradient(ellipse at center, transparent 38%, var(--dss-orange-ripple) 45% 50%, transparent 57%), radial-gradient(ellipse at center, var(--dss-orange-tint) 0 12%, transparent 30%), linear-gradient(90deg, var(--dss-orange-line) 0 1.5px, transparent 26px), linear-gradient(270deg, var(--dss-orange-line) 0 1.5px, transparent 26px), linear-gradient(var(--dss-orange-soft), var(--dss-orange-soft));',
-      '  background-size: 0% 100%, 0% 100%, 100% 100%, 100% 100%, 100% 100%;',
-      '  background-position: center, center, left center, right center, left center;',
+      '  --dss-orange-fill: color-mix(in srgb, var(--dss-orange) 7%, transparent);',
+      '  background-image: ' + APPROVAL_RIPPLE + ', linear-gradient(90deg, var(--dss-orange-line) 0 1.5px, transparent 26px), linear-gradient(270deg, var(--dss-orange-line) 0 1.5px, transparent 26px), linear-gradient(var(--dss-orange-fill), var(--dss-orange-fill));',
+      '  background-size: 100% 100%, 100% 100%, 100% 100%, 100% 100%;',
+      '  background-position: center, left center, right center, center;',
       '  background-repeat: no-repeat;',
-      '  animation: dss-approval-ripple 2.6s linear infinite;',
+      '  animation: dss-approval-ripple 2.8s linear infinite;',
       '}',
-      '@keyframes dss-approval-ripple {',
-      '  0% { background-size: 0% 100%, 0% 100%, 100% 100%, 100% 100%, 100% 100%; }',
-      '  100% { background-size: 150% 100%, 150% 100%, 100% 100%, 100% 100%, 100% 100%; }',
-      '}',
+      '@keyframes dss-approval-ripple { to { --dss-ripple-phase: 360deg; } }',
 
       /* ---- 完成任务: colourless card, constant pale-green outline ---- */
       sel('complete') + ' {',
@@ -230,7 +243,6 @@ window.__ModuleLoader__.load({
       '@media (prefers-reduced-motion: reduce) {',
       '  ' + ANY + ' { animation: none !important; }',
       '  ' + RING + ' { animation: none !important; }',
-      '  ' + sel('approval') + ' { background-size: 140% 100%, 140% 100%, 100% 100%, 100% 100%, 100% 100% !important; }',
       '}',
     ].join('\n')
 
@@ -241,21 +253,38 @@ window.__ModuleLoader__.load({
       const status = useSessionStatus(snapshot => snapshot.get(sessionId))
       const activity = useSessions(state => state.byId[sessionId]?.projectionValues?.[ACTIVITY_KEY])
       const state = deriveSessionState(status, activity)
-      if (state === null) return null
-      const key = STATE_LABEL_KEYS[state]
-      const translated = typeof props.t === 'function' ? props.t(key) : undefined
-      const label = typeof translated === 'string' && translated.length > 0 && translated !== key
+      const key = state === null ? null : STATE_LABEL_KEYS[state]
+      const translated = key !== null && typeof props.t === 'function' ? props.t(key) : undefined
+      const label = key === null ? null : (typeof translated === 'string' && translated.length > 0 && translated !== key
         ? translated
-        : STATE_LABELS.en[key]
+        : STATE_LABELS.en[key])
+      const ref = React.useRef(null)
+      React.useEffect(() => {
+        const node = ref.current
+        if (node === null || label === null) return undefined
+        const row = node.closest('[data-row-key^="session:"]')
+        if (row === null || (typeof row.matches === 'function' && !row.matches(ROW))) return undefined
+        const previous = row.getAttribute('aria-description')
+        row.setAttribute('aria-description', label)
+        return () => {
+          if (row.getAttribute('aria-description') === label) {
+            if (previous === null) row.removeAttribute('aria-description')
+            else row.setAttribute('aria-description', previous)
+          }
+        }
+      }, [state, label])
+      if (state === null) return null
       return h('span', {
+        ref,
         className: 'dsh-session-status-anchor',
         [MARKER_ATTR]: state,
+        'aria-hidden': 'true',
         style: {
           position: 'absolute', width: '1px', height: '1px', padding: 0, margin: '-1px',
           overflow: 'hidden', clip: 'rect(0 0 0 0)', clipPath: 'inset(50%)',
           whiteSpace: 'nowrap', border: 0,
         },
-      }, label)
+      })
     }
 
     function installStyles(doc) {

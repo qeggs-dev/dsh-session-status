@@ -8,6 +8,7 @@ const source = readFileSync(fileURLToPath(new URL('../client.js', import.meta.ur
 
 function loadClient(extraGlobals = {}) {
   let entry
+  const hooks = { refs: [], effects: [] }
   const sandbox = {
     window: { __ModuleLoader__: { load(value) { entry = value } } },
     encodeURIComponent,
@@ -17,10 +18,16 @@ function loadClient(extraGlobals = {}) {
   new vm.Script(source, { filename: 'client.js' }).runInNewContext(sandbox)
   assert.ok(entry, 'client module registers through __ModuleLoader__')
   assert.equal(entry.id, '@local/dsh-session-status')
-  return entry.factory((id) => {
+  const mod = entry.factory((id) => {
     assert.equal(id, 'react')
-    return { createElement: (type, props, ...children) => ({ type, props, children }) }
+    return {
+      createElement: (type, props, ...children) => ({ type, props, children }),
+      useRef(initial) { const ref = { current: initial }; hooks.refs.push(ref); return ref },
+      useEffect(fn) { hooks.effects.push(fn) },
+    }
   })
+  mod.__hooks = hooks
+  return mod
 }
 
 test('client module exposes the slot marker and pure test hooks', () => {
@@ -58,7 +65,7 @@ test('active tool priority handles nested PTC calls', () => {
 
 test('derived state follows the required visual priority', () => {
   const { deriveSessionState } = loadClient().__test
-  const activity = (active, outcome = null) => ({ active: active.map(name => ({ id: name, name })), outcome })
+  const activity = active => ({ active: active.map(name => ({ id: name, name })) })
 
   assert.equal(deriveSessionState({ running: true, pendingInteraction: null }, activity([])), 'model')
   assert.equal(deriveSessionState({ running: true, pendingInteraction: { kind: 'approval' } }, activity(['cua'])), 'approval')
@@ -66,19 +73,20 @@ test('derived state follows the required visual priority', () => {
   assert.equal(deriveSessionState({ running: true }, activity(['run_code', 'cua_run_code'])), 'cua')
   assert.equal(deriveSessionState({ running: true }, activity(['run_code'])), 'tool')
   assert.equal(deriveSessionState({ running: true }, null), 'model')
-  assert.equal(deriveSessionState({ running: false, completionUnread: true, completionFailed: false }, activity([], 'completed')), 'complete')
-  assert.equal(deriveSessionState({ running: false, completionUnread: true, completionFailed: false }, activity([], 'aborted')), null)
-  assert.equal(deriveSessionState({ running: false, completionUnread: true, completionFailed: false }, activity([], 'max-tokens')), null)
-  assert.equal(deriveSessionState({ running: false, completionUnread: true, completionFailed: false }, activity([])), null)
-  assert.equal(deriveSessionState({ running: false }, activity([], 'error')), null)
+  assert.equal(deriveSessionState({ running: false, completionUnread: true, completionFailed: false }, activity([])), 'complete')
+  assert.equal(deriveSessionState({ running: false, completionUnread: true, completionFailed: false }, activity([])), 'complete')
+  assert.equal(deriveSessionState({ running: false, completionUnread: true, completionFailed: true }, activity([])), null)
+  assert.equal(deriveSessionState({ running: false, completionUnread: false }, activity([])), null)
+  assert.equal(deriveSessionState({ running: false, completionUnread: false }, activity([])), null)
   assert.equal(deriveSessionState(undefined, undefined), null)
   assert.equal(deriveSessionState({ running: false, pendingInteraction: { kind: 'question' } }, null), 'approval')
 })
 
 test('StatusMarker reads both root hooks and emits the marker attribute', () => {
-  const { StatusMarker, ACTIVITY_KEY, MARKER_ATTR } = loadClient().__test
+  const mod = loadClient()
+  const { StatusMarker, ACTIVITY_KEY, MARKER_ATTR } = mod.__test
   const statusMap = new Map([['s1', { running: true, pendingInteraction: undefined, completionUnread: false, completionFailed: false }]])
-  const list = { byId: { s1: { projectionValues: { [ACTIVITY_KEY]: { active: [{ id: 'c1', name: 'read' }], outcome: null } } } } }
+  const list = { byId: { s1: { projectionValues: { [ACTIVITY_KEY]: { active: [{ id: 'c1', name: 'read' }] } } } } }
   const props = {
     sessionId: 's1',
     useSessionStatus: selector => selector(statusMap),
@@ -88,9 +96,24 @@ test('StatusMarker reads both root hooks and emits the marker attribute', () => 
   const node = StatusMarker(props)
   assert.equal(node.type, 'span')
   assert.equal(node.props[MARKER_ATTR], 'file')
-  assert.equal(node.props['aria-hidden'], undefined)
-  assert.equal(node.children[0], '文件操作中')
+  assert.equal(node.props['aria-hidden'], 'true')
+  assert.equal(node.children.length, 0)
   assert.equal(node.props.style.position, 'absolute')
+
+  // The label lives on the persistent row (aria-description), not inside
+  // .rowResting, which the host hides while the row has focus.
+  const attrs = {}
+  const row = {
+    getAttribute: key => Object.prototype.hasOwnProperty.call(attrs, key) ? attrs[key] : null,
+    setAttribute: (key, value) => { attrs[key] = String(value) },
+    removeAttribute: key => { delete attrs[key] },
+    matches: () => true,
+  }
+  node.props.ref.current = { closest: () => row }
+  const cleanup = mod.__hooks.effects.at(-1)()
+  assert.equal(attrs['aria-description'], '文件操作中')
+  cleanup()
+  assert.equal(attrs['aria-description'], undefined)
 
   const idleProps = {
     sessionId: 's2',
@@ -110,6 +133,10 @@ test('styles cover each state and include motion primitives', () => {
     assert.match(CSS, new RegExp('@keyframes ' + animation))
   }
   assert.match(CSS, /background-origin: border-box/)
+  assert.match(CSS, /radial-gradient\(circle farthest-side at center/)
+  assert.match(CSS, /sin\(var\(--dss-ripple-phase\)/)
+  assert.match(CSS, /@property --dss-ripple-phase/)
+  assert.doesNotMatch(CSS, /ellipse at center/, 'the approval ripple is circular, not an oval')
   assert.match(CSS, /@property --dss-orbit-angle/)
   assert.match(CSS, /mask-composite: exclude/)
   assert.match(CSS, /prefers-reduced-motion/)
