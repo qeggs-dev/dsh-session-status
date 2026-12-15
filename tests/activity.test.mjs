@@ -40,6 +40,19 @@ test('tool arguments retain the model review description and file target only', 
   assert.deepEqual(malformed.active[0], { id: 'c3', name: 'grep' })
 })
 
+test('run_in_background is kept as a small boolean so only awaited commands show the command state', () => {
+  const bg = applyActivityEvent(state(), {
+    type: 'tool/call',
+    data: { callId: 'b1', name: 'pwsh', arguments: JSON.stringify({ command: 'Start-Sleep 60', description: '启动后台任务', run_in_background: true }) },
+  })
+  assert.deepEqual(bg.active[0], { id: 'b1', name: 'pwsh', description: '启动后台任务', background: true })
+  assert.equal(JSON.stringify(bg).includes('Start-Sleep'), false)
+  const foreground = applyActivityEvent(state(), { type: 'tool/call', data: { callId: 'b2', name: 'pwsh', arguments: '{"command":"echo ok","run_in_background":false}' } })
+  assert.deepEqual(foreground.active[0], { id: 'b2', name: 'pwsh' })
+  const ptc = applyActivityEvent(state(), { type: 'tool/ptc-dispatch-start', data: { subCallId: 'r:ptc:1', name: 'bash', arguments: { command: 'sleep 60', run_in_background: true } } })
+  assert.equal(ptc.active[0].background, true)
+})
+
 test('PTC dispatch arguments work as an object and apply_patch input yields its first file', () => {
   let a = applyActivityEvent(state(), { type: 'tool/call', data: { callId: 'root', name: 'run_code' } })
   a = applyActivityEvent(a, {
@@ -81,6 +94,8 @@ test('stateSchema accepts the JSON shape and rejects malformed values', () => {
   assert.equal(activitySchema.parse({ active: [{ id: 'a', name: 'read', description: 'ok', target: 'x.ts' }] }).active[0].target, 'x.ts')
   assert.throws(() => activitySchema.parse({ active: [{ id: 'a', name: 'read', description: 3 }] }), /description/)
   assert.throws(() => activitySchema.parse({ active: [{ id: 'a', name: 'read', target: 3 }] }), /target/)
+  assert.equal(activitySchema.parse({ active: [{ id: 'a', name: 'pwsh', background: true }] }).active[0].background, true)
+  assert.throws(() => activitySchema.parse({ active: [{ id: 'a', name: 'pwsh', background: 'yes' }] }), /background/)
 })
 
 test('definition is wired as a summary-visible projection', () => {

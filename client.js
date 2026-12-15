@@ -95,7 +95,7 @@ window.__ModuleLoader__.load({
     const SUBAGENT_TOOLS = new Set(['subagent', 'subagent_fork'])
     const COMMAND_TOOLS = new Set([
       'bash', 'pwsh', 'powershell', 'sh', 'zsh', 'fish', 'cmd', 'shell', 'exec',
-      'exec_command', 'execute_command', 'run_command', 'run_shell', 'terminal',
+      'exec_command', 'execute_command', 'run_command', 'run_shell', 'terminal_send',
     ])
 
     function toolName(name) {
@@ -111,8 +111,14 @@ window.__ModuleLoader__.load({
         || /^(?:fs|file)[_-]/.test(normalized)
         || /^(?:read|write|edit)[_-](?:file|text|image)/.test(normalized)) return 'file'
       if (SUBAGENT_TOOLS.has(normalized)) return 'subagent'
-      if (COMMAND_TOOLS.has(normalized) || /^terminal(?:$|_)/.test(normalized)) return 'command'
+      if (COMMAND_TOOLS.has(normalized)) return 'command'
       return 'tool'
+    }
+
+    /** A background command returns immediately, so the Agent is not waiting on it: treat it as a generic tool call. */
+    function activeToolKind(entry) {
+      const kind = classifyTool(entry && entry.name)
+      return kind === 'command' && entry && entry.background === true ? 'tool' : kind
     }
 
     /**
@@ -130,7 +136,7 @@ window.__ModuleLoader__.load({
       let sawOtherTool = false
       for (const entry of active) {
         const name = toolName(entry && entry.name)
-        const kind = classifyTool(name)
+        const kind = activeToolKind(entry)
         if (kind === 'cua') return 'cua'
         if (kind === 'file') { sawFile = true; continue }
         if (kind === 'subagent') { sawSubagent = true; continue }
@@ -148,7 +154,8 @@ window.__ModuleLoader__.load({
     /**
      * Map official Session status facts and our activity projection to one
      * of the ten drawn states. Priority:
-     * pending interaction > CUA > file tool > subagent > command > other tool
+     * pending interaction > CUA > file tool > subagent > awaited command >
+     * other tool (including background commands with run_in_background: true)
      * > PTC source only (run_code with no child tool call) > model output >
      * unread error (failed, unread completion) > unread complete > none.
      */
@@ -532,7 +539,7 @@ DARK_ROOT + ' ' + sel('subagent') + ' {',
           if (name === 'run_code') return entry
           continue
         }
-        const kind = classifyTool(name)
+        const kind = activeToolKind(entry)
         if (state === 'tool' ? kind === 'tool' : kind === state) return entry
       }
       return null

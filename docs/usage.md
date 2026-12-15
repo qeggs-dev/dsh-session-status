@@ -8,7 +8,7 @@
 2. **CUA**：会话运行中，任一活跃工具名匹配 `cua`、`cua_*`、`computer-use`、`mcp__cua_*`。
 3. **文件操作**：会话运行中，任一活跃工具名属于 `read`、`write`、`edit`、`apply_patch`、`diff_edit`、`glob`、`grep`、`match_paths`、`str_replace_editor`、`read_image` 等文件工具。
 4. **派发子代理**：会话运行中，活跃工具名是 `subagent` 或 `subagent_fork`。黄色卡片，动效与工具调用一致。
-5. **执行命令**：会话运行中，活跃工具名是命令/终端工具（`pwsh`、`bash`、`powershell`、`sh`、`zsh`、`fish`、`cmd`、`shell`、`exec`、`exec_command`、`execute_command`、`run_command`、`run_shell`、`terminal` 或 `terminal_*`）。深蓝色卡片，动效与工具调用一致。
+5. **执行命令**：会话运行中，活跃的命令工具（`pwsh`、`bash`、`powershell`、`sh`、`zsh`、`fish`、`cmd`、`shell`、`exec`、`exec_command`、`execute_command`、`run_command`、`run_shell`、`terminal_send`）正在等待完成，即 `run_in_background !== true`。深蓝色卡片，动效与工具调用一致。`run_in_background: true` 的命令只发起后台 job 就返回，Agent 没在等它，按通用工具处理；`terminal_open` / `terminal_read` / `terminal_list` 等也不属于执行命令态。
 6. **工具调用**：会话运行中还有其它活跃工具（包括 `run_code` 已经派发子工具时）。
 7. **PTC 源代码运行中**：会话运行中，活跃工具只有 `run_code`，尚未派发任何子工具调用。红色卡片，动效与工具调用完全一致；一旦子调用出现，仍按上面的优先级着色。
 8. **模型输出中**：会话运行中但没有活跃工具（等待模型或流式输出）。

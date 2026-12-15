@@ -52,10 +52,10 @@ test('classification recognises CUA, file, subagent, command and generic tools',
     assert.equal(classifyTool(name), 'file', name)
   }
   for (const name of ['subagent', 'subagent_fork']) assert.equal(classifyTool(name), 'subagent', name)
-  for (const name of ['bash', 'pwsh', 'powershell', 'sh', 'zsh', 'cmd', 'exec_command', 'run_command', 'terminal', 'terminal_send']) {
+  for (const name of ['bash', 'pwsh', 'powershell', 'sh', 'zsh', 'cmd', 'exec_command', 'run_command', 'terminal_send']) {
     assert.equal(classifyTool(name), 'command', name)
   }
-  for (const name of ['run_code', 'session_search', 'developer_console', 'list_agents', 'subagent_access', 'list_subagent_models']) {
+  for (const name of ['run_code', 'session_search', 'developer_console', 'list_agents', 'subagent_access', 'list_subagent_models', 'terminal', 'terminal_open', 'terminal_read', 'terminal_list']) {
     assert.equal(classifyTool(name), 'tool', name)
   }
 })
@@ -72,6 +72,9 @@ test('active tool priority handles nested PTC calls', () => {
   assert.equal(classifyActiveTools([{ name: 'run_code' }, { name: 'bash' }]), 'command')
   assert.equal(classifyActiveTools([{ name: 'subagent' }, { name: 'bash' }]), 'subagent')
   assert.equal(classifyActiveTools([{ name: 'read' }, { name: 'bash' }]), 'file')
+  assert.equal(classifyActiveTools([{ name: 'bash', background: true }]), 'tool')
+  assert.equal(classifyActiveTools([{ name: 'run_code' }, { name: 'bash', background: true }]), 'tool')
+  assert.equal(classifyActiveTools([{ name: 'run_code' }, { name: 'bash', background: true }, { name: 'read' }]), 'file')
 })
 
 test('derived state follows the required visual priority', () => {
@@ -86,6 +89,7 @@ test('derived state follows the required visual priority', () => {
   assert.equal(deriveSessionState({ running: true }, activity(['run_code', 'developer_console'])), 'tool')
   assert.equal(deriveSessionState({ running: true }, activity(['run_code', 'subagent'])), 'subagent')
   assert.equal(deriveSessionState({ running: true }, activity(['run_code', 'bash'])), 'command')
+  assert.equal(deriveSessionState({ running: true }, { active: [{ id: 'bg', name: 'bash', background: true }] }), 'tool')
   assert.equal(deriveSessionState({ running: true }, null), 'model')
   assert.equal(deriveSessionState({ running: false, completionUnread: true, completionFailed: false }, activity([])), 'complete')
   assert.equal(deriveSessionState({ running: false, completionUnread: true, completionFailed: false }, activity([])), 'complete')
@@ -253,6 +257,7 @@ test('hover description priority: review text > file target > tool name > defaul
   assert.equal(hoverDescription('subagent', [{ id: 'a', name: 'subagent' }], props), '正在调用工具：subagent')
   assert.equal(hoverDescription('command', [{ id: 'b', name: 'pwsh', description: '运行测试' }], props), '运行测试')
   assert.equal(hoverDescription('command', [{ id: 'b', name: 'pwsh' }], props), '正在调用工具：pwsh')
+  assert.equal(hoverDescription('tool', [{ id: 'bg', name: 'pwsh', description: '后台启动任务', background: true }], props), '后台启动任务')
   assert.equal(hoverDescription('approval', [], props), STATE_LABELS.zh.stateApprovalDescription)
   assert.equal(hoverDescription('error', [], props), STATE_LABELS.zh.stateErrorDescription)
   assert.equal(hoverDescription('complete', [], props), STATE_LABELS.zh.stateCompleteDescription)
