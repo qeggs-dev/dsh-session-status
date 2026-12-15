@@ -29,6 +29,7 @@ target: <本仓库目录>
 - [动画设计](docs/design.md)
 - [边界与限制](docs/boundaries.md)
 - [验证清单](docs/verification.md)
+- [六态动画预览](preview/index.html)（独立 HTML，浅/深色切换）
 - [安装 SKILL.md](SKILL.md)
 
 ## 开发与打包

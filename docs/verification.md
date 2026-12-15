@@ -22,4 +22,6 @@ node --check client.js
 6. 聚焦会话行时 `aria-description` 仍存在（不因 `.rowResting` 隐藏而消失）。
 7. 插件卸载后所有 marker 与样式消失，原宿主行无残留。
 
+也可以直接打开仓库的 `preview/index.html`：它从 `client.js` 的实际 CSS 生成，六个示例行同时播放六态动画，并可切换浅/深色。
+
 在安装后的实际页面中确认的观察记录：见项目提交说明/对话记录；此处不写本机绝对路径。
