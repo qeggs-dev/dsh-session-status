@@ -156,7 +156,7 @@ test('styles cover each state and include motion primitives', () => {
   assert.match(CSS, /--dss-tool-ripple: rgba\(255, 255, 255, \.17\);/) 
   assert.match(CSS, /--dss-ripple-paint: #fff/)
   assert.match(CSS, /--dss-floor: transparent/)
-  assert.match(CSS, /--dss-model-tint: color-mix\(in srgb, var\(--dss-blue\) 50%, transparent\)/)
+  assert.match(CSS, /--dss-model-tint: color-mix\(in srgb, var\(--dss-blue\) 80%, transparent\)/)
   assert.doesNotMatch(CSS, /inset 0 0 16px/)
   assert.doesNotMatch(CSS, /backdrop-filter/)
   assert.match(CSS, /linear-gradient\(var\(--dss-floor\), var\(--dss-floor\)\)/)
