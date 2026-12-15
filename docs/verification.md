@@ -8,10 +8,10 @@ node --check index.js
 node --check client.js
 ```
 
-- 活动投影：无关事件同引用、并发工具配对、嵌套 `run_code` 子调用、回合结束清空、schema 校验。
+- 活动投影：无关事件同引用、并发工具配对、嵌套 `run_code` 子调用、回合结束清空、schema 校验、从 native/PTC arguments 提取 description 与文件 target 且不保留其余参数。
 - 状态推导：六态优先级、文件/CUA/通用工具分类、`completionUnread` 小绿点与 `completionFailed` 排除、已读后不显示完成。
 - 客户端：通过 `node:vm` 加载 `client.js`，断言两个 slot 注册、marker 属性、`StatusHover` 的状态名称/描述与重复选择器读取、`apply` 注入样式与卸载移除。
-- 悬浮窗：验证 `sidebar.session.row.hover` 中出现名称与描述；保持同一张卡片打开，在 tool → model 状态切换时重新读取内容（`window` trace）。
+- 悬浮窗：验证 `sidebar.session.row.hover` 中出现名称与描述；按 model description → 文件路径 → 工具名 → 默认文案的优先级取描述；保持同一张卡片打开，在 tool → model 状态切换时重新读取内容（`window` trace）。
 
 ## 真机检查
 
@@ -20,7 +20,7 @@ node --check client.js
 3. 有 `pendingInteraction` 时橙色正圆径向 `sin()` 透明度涟漪从中心向外传播（圆被行边缘裁切），并有与其它状态相同的完整四边淡橙描边。
 4. 会话出现 DSH 未读完成小绿点时，显示无色卡片和淡绿描边；已读后或小绿点消失后描边消失。
 5. 浅色与暗色各检查一次：亮色所有背景层 alpha 一起按 0.10 缩放，并叠加 22% 静态白色层形成轻微过曝（底色 10%、floor 2%、波纹/径向峰值同步缩放）；暗色内部为 80% accent 实色填充，白色叠层峰值上限 18%（文件第二层 12%），边缘只保留外发光（无内发光/毛玻璃）；`prefers-reduced-motion` 下 CUA/工具旋转也停止，仍能静态分辨状态。
-6. 悬停会话行打开 DSH 原生悬浮窗：能看到状态类型名称和模型编写的描述；在卡片保持打开时状态改变，内容实时更新。
+6. 悬停会话行打开 DSH 原生悬浮窗：能看到状态类型名称和模型审查 description；无 description 时依次显示文件路径、工具名、默认描述；在卡片保持打开时状态改变，内容实时更新。
 7. 聚焦会话行时 `aria-description` 仍存在（不因 `.rowResting` 隐藏而消失）。
 8. 插件卸载后所有 marker 与样式消失，原宿主行无残留。
 

@@ -153,6 +153,17 @@
   --dss-success-line: color-mix(in srgb, var(--dss-success) 80%, #fff);
   box-shadow: 0 0 0 1.5px var(--dss-success-line), 0 0 5px var(--dss-glow), 0 0 20px var(--dss-glow);
 }
+.dsh-session-status-hover { display: flex; align-items: flex-start; gap: 7px; padding: 7px 9px 8px; border-radius: 9px; background: color-mix(in srgb, var(--dss-hover-accent) 14%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--dss-hover-accent) 32%, transparent); }
+.dsh-session-status-hover-dot { flex: none; width: 6px; height: 6px; margin-top: 6px; border-radius: 50%; background: var(--dss-hover-accent); box-shadow: 0 0 7px var(--dss-hover-accent); }
+.dsh-session-status-hover-body { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.dsh-session-status-hover-name { font-size: 12px; line-height: 18px; font-weight: 600; color: var(--dsw-alias-hovercard-label-primary, #f4f4f5); }
+.dsh-session-status-hover-desc { font-size: 12px; line-height: 17px; color: var(--dsw-alias-hovercard-label-secondary, #b8b8bd); overflow-wrap: anywhere; }
+.dsh-session-status-hover[data-dsh-session-status-hover="model"] { --dss-hover-accent: #4cc9ff; }
+.dsh-session-status-hover[data-dsh-session-status-hover="file"] { --dss-hover-accent: #3fe2ae; }
+.dsh-session-status-hover[data-dsh-session-status-hover="cua"] { --dss-hover-accent: #b392ff; }
+.dsh-session-status-hover[data-dsh-session-status-hover="tool"] { --dss-hover-accent: #f07cff; }
+.dsh-session-status-hover[data-dsh-session-status-hover="approval"] { --dss-hover-accent: #ffa14a; }
+.dsh-session-status-hover[data-dsh-session-status-hover="complete"] { --dss-hover-accent: #62ea96; }
 @media (prefers-reduced-motion: reduce) {
   [data-row-key^="session:"]:not([class*="archived"]):has([data-dsh-session-anim]) { animation: none !important; }
   [data-row-key^="session:"]:not([class*="archived"]):not([class*="dropBefore"]):not([class*="dropAfter"]):has([data-dsh-session-anim="cua"])::before, [data-row-key^="session:"]:not([class*="archived"]):not([class*="dropBefore"]):not([class*="dropAfter"]):has([data-dsh-session-anim="tool"])::before { animation: none !important; }

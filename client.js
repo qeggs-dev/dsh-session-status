@@ -44,6 +44,8 @@ window.__ModuleLoader__.load({
         stateToolDescription: '正在调用工具执行任务；接下来会根据返回结果继续推理。',
         stateApprovalDescription: '正在等待你确认或补充信息，收到回应后会继续处理。',
         stateCompleteDescription: '这一轮任务已经完成；会话仍处于未读状态，打开后提醒会消失。',
+        stateFileTargetPrefix: '正在处理文件：',
+        stateToolNamePrefix: '正在调用工具：',
       },
       en: {
         stateModel: 'Model is generating a response', stateFile: 'File operation in progress',
@@ -55,6 +57,8 @@ window.__ModuleLoader__.load({
         stateToolDescription: 'Calling a tool to carry out the task; the next step follows from its result.',
         stateApprovalDescription: 'Waiting for your confirmation or input before continuing the task.',
         stateCompleteDescription: 'This turn is complete; the conversation is still marked unread and will clear when opened.',
+        stateFileTargetPrefix: 'Working on file: ',
+        stateToolNamePrefix: 'Calling tool: ',
       },
     }
 
@@ -382,6 +386,38 @@ window.__ModuleLoader__.load({
       })
     }
 
+    /** Newest active tool responsible for the currently displayed tool state. */
+    function activeToolForState(state, active) {
+      if (!Array.isArray(active) || active.length === 0) return null
+      if (state !== 'cua' && state !== 'file' && state !== 'tool') return null
+      for (let i = active.length - 1; i >= 0; i--) {
+        const entry = active[i]
+        if (!entry || typeof entry.name !== 'string') continue
+        const kind = classifyTool(entry.name)
+        if (state === 'tool' ? kind === 'tool' : kind === state) return entry
+      }
+      return null
+    }
+
+    /**
+     * Priority for the hover description: model-written review description, then
+     * the file path for file tools, then the tool name, then the default copy.
+     */
+    function hoverDescription(state, active, props) {
+      const fallback = localizedStateText(props, STATE_DESCRIPTION_KEYS[state])
+      if (state === 'model' || state === 'approval' || state === 'complete') return fallback
+      const tool = activeToolForState(state, active)
+      if (tool === null) return fallback
+      if (typeof tool.description === 'string' && tool.description.length > 0) return tool.description
+      if (state === 'file' && typeof tool.target === 'string' && tool.target.length > 0) {
+        return localizedStateText(props, 'stateFileTargetPrefix') + tool.target
+      }
+      if (typeof tool.name === 'string' && tool.name.length > 0) {
+        return localizedStateText(props, 'stateToolNamePrefix') + tool.name
+      }
+      return fallback
+    }
+
     /**
      * Native Session hover-card section. It subscribes to the same roots as the
      * row marker, so the state name and description re-render while the card
@@ -394,7 +430,7 @@ window.__ModuleLoader__.load({
       const state = deriveSessionState(status, activity)
       if (state === null) return null
       const label = localizedStateText(props, STATE_LABEL_KEYS[state])
-      const description = localizedStateText(props, STATE_DESCRIPTION_KEYS[state])
+      const description = hoverDescription(state, activity && activity.active, props)
       return h('div', {
         className: 'dsh-session-status-hover',
         'data-dsh-session-status-hover': state,
@@ -457,6 +493,8 @@ window.__ModuleLoader__.load({
         classifyTool,
         classifyActiveTools,
         deriveSessionState,
+        activeToolForState,
+        hoverDescription,
         StatusMarker,
         StatusHover,
         installStyles,

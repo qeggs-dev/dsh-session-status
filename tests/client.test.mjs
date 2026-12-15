@@ -182,7 +182,7 @@ test('StatusHover shows state name and model-written description and follows liv
   const mod = loadClient()
   const { StatusHover, STATE_LABELS, STATE_DESCRIPTION_KEYS, ACTIVITY_KEY } = mod.__test
   let statusMap = new Map([['s1', { running: true, pendingInteraction: undefined }]])
-  let sessionList = { byId: { s1: { projectionValues: { [ACTIVITY_KEY]: { active: [{ id: 'c1', name: 'read' }] } } } } }
+  let sessionList = { byId: { s1: { projectionValues: { [ACTIVITY_KEY]: { active: [{ id: 'c1', name: 'read', description: '检查设计文档', target: 'docs/design.md' }] } } } } }
   let statusSelectors = 0
   let activitySelectors = 0
   const props = {
@@ -195,7 +195,7 @@ test('StatusHover shows state name and model-written description and follows liv
   let node = StatusHover(props)
   assert.equal(node.props['data-dsh-session-status-hover'], 'file')
   assert.match(text(node), /正在操作文件/)
-  assert.match(text(node), /正在读取、搜索或修改文件/)
+  assert.match(text(node), /检查设计文档/)
   assert.ok(statusSelectors > 0 && activitySelectors > 0, 'both reactive roots are subscribed on render')
   // The same open hover card re-renders with fresh selectors; it does not freeze a snapshot.
   statusMap = new Map([['s1', { running: true, pendingInteraction: { kind: 'approval' } }]])
@@ -215,6 +215,20 @@ test('StatusHover shows state name and model-written description and follows liv
   }
   statusMap = new Map([['s1', { running: false, completionUnread: false }]])
   assert.equal(StatusHover(props), null)
+})
+
+test('hover description priority: review text > file target > tool name > default copy', () => {
+  const { hoverDescription, STATE_LABELS, ACTIVITY_KEY } = loadClient().__test
+  const props = { t: key => STATE_LABELS.zh[key] ?? key }
+  const read = { id: 'c1', name: 'read', target: 'docs/design.md' }
+  assert.equal(hoverDescription('file', [{ ...read, description: '检查设计文档' }], props), '检查设计文档')
+  assert.equal(hoverDescription('file', [read], props), '正在处理文件：docs/design.md')
+  assert.equal(hoverDescription('file', [{ id: 'c1', name: 'read' }], props), '正在调用工具：read')
+  assert.equal(hoverDescription('tool', [{ id: 'c2', name: 'developer_console' }], props), '正在调用工具：developer_console')
+  assert.equal(hoverDescription('file', [{ id: 'p', name: 'run_code', description: '父调用' }, { ...read, description: '子调用描述' }], props), '子调用描述')
+  assert.equal(hoverDescription('model', [], props), STATE_LABELS.zh.stateModelDescription)
+  assert.equal(hoverDescription('approval', [], props), STATE_LABELS.zh.stateApprovalDescription)
+  assert.equal(hoverDescription('complete', [], props), STATE_LABELS.zh.stateCompleteDescription)
 })
 
 test('apply installs styles once and registers both row slots', () => {

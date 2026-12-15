@@ -26,6 +26,31 @@ test('native tool calls add and remove by callId', () => {
   assert.equal(applyActivityEvent(a, { type: 'tool/result', data: { message: { toolCallId: 'missing' } } }), a)
 })
 
+test('tool arguments retain the model review description and file target only', () => {
+  const a = applyActivityEvent(state(), {
+    type: 'tool/call',
+    data: { callId: 'c1', name: 'edit', arguments: JSON.stringify({ file_path: 'docs/design.md', description: '  改一下  设计文档  ', old_string: 'secret', new_string: 'other' }) },
+  })
+  assert.deepEqual(a.active[0], { id: 'c1', name: 'edit', description: '改一下 设计文档', target: 'docs/design.md' })
+  assert.equal(JSON.stringify(a).includes('old_string'), false)
+  assert.equal(JSON.stringify(a).includes('secret'), false)
+  const noDescription = applyActivityEvent(state(), { type: 'tool/call', data: { callId: 'c2', name: 'read', arguments: '{"file_path":"README.md"}' } })
+  assert.deepEqual(noDescription.active[0], { id: 'c2', name: 'read', target: 'README.md' })
+  const malformed = applyActivityEvent(state(), { type: 'tool/call', data: { callId: 'c3', name: 'grep', arguments: '{oops' } })
+  assert.deepEqual(malformed.active[0], { id: 'c3', name: 'grep' })
+})
+
+test('PTC dispatch arguments work as an object and apply_patch input yields its first file', () => {
+  let a = applyActivityEvent(state(), { type: 'tool/call', data: { callId: 'root', name: 'run_code' } })
+  a = applyActivityEvent(a, {
+    type: 'tool/ptc-dispatch-start',
+    data: { subCallId: 'root:ptc:1', name: 'read', arguments: { path: 'src/index.ts', description: '检查入口文件' } },
+  })
+  assert.deepEqual(a.active[1], { id: 'root:ptc:1', name: 'read', description: '检查入口文件', target: 'src/index.ts' })
+  const patch = applyActivityEvent(state(), { type: 'tool/call', data: { callId: 'p', name: 'apply_patch', arguments: '{"input":"*** Begin Patch\\n*** Update File: docs/usage.md\\n*** End Patch"}' } })
+  assert.equal(patch.active[0].target, 'docs/usage.md')
+})
+
 test('a parent run_code and nested file tool coexist; removing the child keeps the parent', () => {
   let a = applyActivityEvent(state(), { type: 'tool/call', data: { callId: 'root', name: 'run_code' } })
   a = applyActivityEvent(a, { type: 'tool/ptc-dispatch-start', data: { subCallId: 'root:ptc:1', name: 'read' } })
@@ -53,6 +78,9 @@ test('stateSchema accepts the JSON shape and rejects malformed values', () => {
   assert.equal(activitySchema.parse(valid), valid)
   assert.throws(() => activitySchema.parse({ active: 'x' }), /active/)
   assert.throws(() => activitySchema.parse({ active: [{ id: 'a' }] }), /active tool/)
+  assert.equal(activitySchema.parse({ active: [{ id: 'a', name: 'read', description: 'ok', target: 'x.ts' }] }).active[0].target, 'x.ts')
+  assert.throws(() => activitySchema.parse({ active: [{ id: 'a', name: 'read', description: 3 }] }), /description/)
+  assert.throws(() => activitySchema.parse({ active: [{ id: 'a', name: 'read', target: 3 }] }), /target/)
 })
 
 test('definition is wired as a summary-visible projection', () => {

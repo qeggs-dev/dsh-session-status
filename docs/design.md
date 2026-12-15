@@ -25,7 +25,9 @@
 ## 原生悬浮窗
 
 - 只在宿主本来就会挂载的 `sidebar.session.row.hover` slot 内追加内容，不新建浮层、不替换宿主的 HoverCard；宿主关闭 hover 时该 slot 自然卸载。
-- 内容：带状态 accent 色的小圆点、状态类型名称（如「正在调用工具」）和一句本地化描述文案（`state*Description`，中英词典）。描述是模型（插件作者）写好的静态文案，不是运行时 LLM 调用。
+- 内容：带状态 accent 色的小圆点、状态类型名称（如「正在调用工具」）和一句描述文案。
+- 描述优先级：① 当前状态对应的最新活跃工具的 `arguments.description`（模型调用工具时写下的审查字段；原生 `tool/call` 的 JSON 字符串与 PTC `tool/ptc-dispatch-start` 的对象参数都会解析）→ ② 文件操作取目标文件（`file_path` / `path` / `paths` 首项，或 `apply_patch` input 的 `*** … File:` 行），显示「正在处理文件：…」→ ③ 其他工具及 CUA 取工具名，显示「正在调用工具：…」→ ④ 最后才回退到 `state*Description` 默认中英文案。
+- 投影只保留活跃工具的 id / name 及清洗后的 description / target（分别截断到 280 / 240 字符），不保留完整 arguments；Activity `stateVersion` 为 3。
 - 该块使用宿主 hover card 的暗色表面文字 token：`--dsw-alias-hovercard-label-primary` / `secondary`；用 `aria-live="polite"` 帮助读屏感知变化。
 - 实时更新：`StatusHover` 每次 render 都订阅和行 marker 相同的两个 root hooks。状态从工具调用变为模型输出时，同一张打开着的卡片会直接换字，不会保留旧快照。
 
