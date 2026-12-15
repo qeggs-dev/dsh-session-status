@@ -59,7 +59,8 @@ test('classification recognises CUA, file tools and generic tools', () => {
 test('active tool priority handles nested PTC calls', () => {
   const { classifyActiveTools } = loadClient().__test
   assert.equal(classifyActiveTools([]), null)
-  assert.equal(classifyActiveTools([{ name: 'run_code' }]), 'tool')
+  assert.equal(classifyActiveTools([{ name: 'run_code' }]), 'ptc')
+  assert.equal(classifyActiveTools([{ name: 'run_code' }, { name: 'developer_console' }]), 'tool')
   assert.equal(classifyActiveTools([{ name: 'run_code' }, { name: 'read' }]), 'file')
   assert.equal(classifyActiveTools([{ name: 'run_code' }, { name: 'read' }, { name: 'cua' }]), 'cua')
   assert.equal(classifyActiveTools([{ name: 'write' }, { name: 'grep' }]), 'file')
@@ -73,7 +74,8 @@ test('derived state follows the required visual priority', () => {
   assert.equal(deriveSessionState({ running: true, pendingInteraction: { kind: 'approval' } }, activity(['cua'])), 'approval')
   assert.equal(deriveSessionState({ running: true }, activity(['run_code', 'read'])), 'file')
   assert.equal(deriveSessionState({ running: true }, activity(['run_code', 'cua_run_code'])), 'cua')
-  assert.equal(deriveSessionState({ running: true }, activity(['run_code'])), 'tool')
+  assert.equal(deriveSessionState({ running: true }, activity(['run_code'])), 'ptc')
+  assert.equal(deriveSessionState({ running: true }, activity(['run_code', 'developer_console'])), 'tool')
   assert.equal(deriveSessionState({ running: true }, null), 'model')
   assert.equal(deriveSessionState({ running: false, completionUnread: true, completionFailed: false }, activity([])), 'complete')
   assert.equal(deriveSessionState({ running: false, completionUnread: true, completionFailed: false }, activity([])), 'complete')
@@ -128,7 +130,7 @@ test('StatusMarker reads both root hooks and emits the marker attribute', () => 
 test('styles cover each state and include motion primitives', () => {
   const { CSS, MARKER_ATTR, RIPPLE_CYCLES } = loadClient().__test
   assert.match(CSS, new RegExp('\\[' + MARKER_ATTR + '\\]'))
-  for (const state of ['model', 'file', 'cua', 'tool', 'approval', 'complete']) {
+  for (const state of ['model', 'file', 'cua', 'tool', 'ptc', 'approval', 'complete']) {
     assert.match(CSS, new RegExp('data-dsh-session-anim="' + state + '"'))
   }
   for (const animation of ['dss-model-flow', 'dss-file-oscillate', 'dss-tool-wave', 'dss-approval-ripple', 'dss-orbit-spin']) {
@@ -176,6 +178,8 @@ test('styles cover each state and include motion primitives', () => {
   const reduced = CSS.slice(CSS.indexOf('@media (prefers-reduced-motion'))
   assert.ok(reduced.includes(':has([data-dsh-session-anim="cua"])::before'), 'reduced motion stops the CUA edge rotation')
   assert.ok(reduced.includes(':has([data-dsh-session-anim="tool"])::before'), 'reduced motion stops the tool edge rotation')
+  assert.ok(reduced.includes(':has([data-dsh-session-anim="ptc"])::before'), 'reduced motion stops the PTC-source edge rotation')
+  assert.match(CSS, /--dss-pink: light-dark\(#ff4fa3, #ff8dcb\)/)
 })
 
 test('StatusHover shows state name and model-written description and follows live state changes', () => {
@@ -227,6 +231,8 @@ test('hover description priority: review text > file target > tool name > defaul
   assert.equal(hoverDescription('tool', [{ id: 'c2', name: 'developer_console' }], props), '正在调用工具：developer_console')
   assert.equal(hoverDescription('file', [{ id: 'p', name: 'run_code', description: '父调用' }, { ...read, description: '子调用描述' }], props), '子调用描述')
   assert.equal(hoverDescription('model', [], props), STATE_LABELS.zh.stateModelDescription)
+  assert.equal(hoverDescription('ptc', [{ id: 'p', name: 'run_code', description: '执行分析脚本' }], props), '执行分析脚本')
+  assert.equal(hoverDescription('ptc', [{ id: 'p', name: 'run_code' }], props), '正在调用工具：run_code')
   assert.equal(hoverDescription('approval', [], props), STATE_LABELS.zh.stateApprovalDescription)
   assert.equal(hoverDescription('complete', [], props), STATE_LABELS.zh.stateCompleteDescription)
 })

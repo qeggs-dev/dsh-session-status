@@ -28,20 +28,21 @@ window.__ModuleLoader__.load({
 
     const STATE_LABEL_KEYS = {
       model: 'stateModel', file: 'stateFile', cua: 'stateCua',
-      tool: 'stateTool', approval: 'stateApproval', complete: 'stateComplete',
+      tool: 'stateTool', ptc: 'statePtc', approval: 'stateApproval', complete: 'stateComplete',
     }
     const STATE_DESCRIPTION_KEYS = {
       model: 'stateModelDescription', file: 'stateFileDescription', cua: 'stateCuaDescription',
-      tool: 'stateToolDescription', approval: 'stateApprovalDescription', complete: 'stateCompleteDescription',
+      tool: 'stateToolDescription', ptc: 'statePtcDescription', approval: 'stateApprovalDescription', complete: 'stateCompleteDescription',
     }
     const STATE_LABELS = {
       zh: {
         stateModel: '模型输出中', stateFile: '正在操作文件', stateCua: '正在操作电脑',
-        stateTool: '正在调用工具', stateApproval: '等待审批或互动', stateComplete: '任务已完成',
+        stateTool: '正在调用工具', statePtc: '正在运行 PTC 代码', stateApproval: '等待审批或互动', stateComplete: '任务已完成',
         stateModelDescription: '模型正在阅读上下文、权衡下一步，并组织回复文本。',
         stateFileDescription: '正在读取、搜索或修改文件，为当前任务收集和整理材料。',
         stateCuaDescription: '正在查看屏幕，并通过点击、输入等方式操作电脑。',
         stateToolDescription: '正在调用工具执行任务；接下来会根据返回结果继续推理。',
+        statePtcDescription: '正在运行 PTC 源代码，尚未调用任何工具。',
         stateApprovalDescription: '正在等待你确认或补充信息，收到回应后会继续处理。',
         stateCompleteDescription: '这一轮任务已经完成；会话仍处于未读状态，打开后提醒会消失。',
         stateFileTargetPrefix: '正在处理文件：',
@@ -50,11 +51,13 @@ window.__ModuleLoader__.load({
       en: {
         stateModel: 'Model is generating a response', stateFile: 'File operation in progress',
         stateCua: 'Computer use in progress', stateTool: 'Tool call in progress',
+        statePtc: 'Running PTC code',
         stateApproval: 'Waiting for approval or interaction', stateComplete: 'Task completed',
         stateModelDescription: 'The model is reading the context, weighing its next step, and composing a response.',
         stateFileDescription: 'Reading, searching, or editing files to gather and shape what this task needs.',
         stateCuaDescription: 'Looking at the screen and operating the computer with clicks and typing.',
         stateToolDescription: 'Calling a tool to carry out the task; the next step follows from its result.',
+        statePtcDescription: 'Running PTC source code without an active tool call.',
         stateApprovalDescription: 'Waiting for your confirmation or input before continuing the task.',
         stateCompleteDescription: 'This turn is complete; the conversation is still marked unread and will clear when opened.',
         stateFileTargetPrefix: 'Working on file: ',
@@ -102,19 +105,26 @@ window.__ModuleLoader__.load({
     function classifyActiveTools(active) {
       if (!Array.isArray(active) || active.length === 0) return null
       let sawFile = false
+      let sawPtc = false
+      let sawOtherTool = false
       for (const entry of active) {
-        const kind = classifyTool(entry && entry.name)
+        const name = toolName(entry && entry.name)
+        const kind = classifyTool(name)
         if (kind === 'cua') return 'cua'
-        if (kind === 'file') sawFile = true
+        if (kind === 'file') { sawFile = true; continue }
+        if (name === 'run_code') sawPtc = true
+        else sawOtherTool = true
       }
-      return sawFile ? 'file' : 'tool'
+      if (sawFile) return 'file'
+      if (sawOtherTool) return 'tool'
+      return sawPtc ? 'ptc' : null
     }
 
     /**
      * Map official Session status facts and our activity projection to one
-     * of the six drawn states. Priority:
-     * pending interaction > CUA > file tool > other tool > model output >
-     * last turn completed > none.
+     * of the seven drawn states. Priority:
+     * pending interaction > CUA > file tool > other tool > PTC source only
+     * (run_code with no child tool call) > model output > unread complete > none.
      */
     function deriveSessionState(status, activity) {
       if (status && status.pendingInteraction) return 'approval'
@@ -136,7 +146,8 @@ window.__ModuleLoader__.load({
 
     const ANY = ROW + ':has(' + MARKER + ')'
     const RING = ROW + ':not([class*="dropBefore"]):not([class*="dropAfter"]):has([' + MARKER_ATTR + '="cua"])::before, '
-      + ROW + ':not([class*="dropBefore"]):not([class*="dropAfter"]):has([' + MARKER_ATTR + '="tool"])::before'
+      + ROW + ':not([class*="dropBefore"]):not([class*="dropAfter"]):has([' + MARKER_ATTR + '="tool"])::before, '
+      + ROW + ':not([class*="dropBefore"]):not([class*="dropAfter"]):has([' + MARKER_ATTR + '="ptc"])::before'
     const DARK_ROOT = ':root:where([data-ds-theme-source="dark"], [data-theme="dark"], [style*="color-scheme: dark"])'
     const DARK_ANY = DARK_ROOT + ' ' + ANY
 
@@ -248,6 +259,24 @@ window.__ModuleLoader__.load({
       '  to { background-position: 100% 0, 0 0, 0 0; }',
       '}',
 
+      /* ---- PTC source only (run_code with no child tool call): pink card, otherwise same motion as tool call ---- */
+      sel('ptc') + ' {',
+      '  --dss-pink: light-dark(#ff4fa3, #ff8dcb);',
+      '  --dss-accent: var(--dss-pink);',
+      '  --dss-orbit-color: var(--dss-pink);',
+      '  --dss-orbit-soft: color-mix(in srgb, var(--dss-pink) 44%, transparent);',
+      '  --dss-orbit-duration: 2.8s;',
+      '  --dss-tool-ripple: color-mix(in srgb, var(--dss-pink) 5%, transparent);',
+      '  --dss-tool-tint: color-mix(in srgb, color-mix(in oklch, var(--dss-pink) 40%, #fff) var(--dss-card-alpha), transparent);',
+      '  box-shadow: inset 0 0 0 9999px var(--dss-light-bloom);',
+      '  position: relative;',
+      '  background-image: repeating-linear-gradient(90deg, transparent 0%, var(--dss-tool-ripple) 25%, transparent 50%), linear-gradient(var(--dss-floor), var(--dss-floor)), linear-gradient(var(--dss-tool-tint), var(--dss-tool-tint));',
+      '  background-size: 200% 100%, 100% 100%, 100% 100%;',
+      '  background-repeat: no-repeat, no-repeat, no-repeat;',
+      '  background-position: 0% 0, 0 0, 0 0;',
+      '  animation: dss-tool-wave 1.9s linear infinite;',
+      '}',
+
       RING + ' {',
       '  content: "";',
       '  position: absolute;',
@@ -319,6 +348,13 @@ window.__ModuleLoader__.load({
       '  --dss-tool-tint: color-mix(in srgb, var(--dss-magenta) 80%, transparent);',
       '  box-shadow: 0 0 5px var(--dss-glow), 0 0 20px var(--dss-glow);',
       '}',
+      DARK_ROOT + ' ' + sel('ptc') + ' {',
+      '  --dss-orbit-color: color-mix(in srgb, var(--dss-pink) 78%, #fff);',
+      '  --dss-orbit-soft: color-mix(in srgb, var(--dss-pink) 44%, transparent);',
+      '  --dss-tool-ripple: rgba(255, 255, 255, .17);',
+      '  --dss-tool-tint: color-mix(in srgb, var(--dss-pink) 80%, transparent);',
+      '  box-shadow: 0 0 5px var(--dss-glow), 0 0 20px var(--dss-glow);',
+      '}',
       DARK_ROOT + ' ' + sel('approval') + ' {',
       '  --dss-ripple-paint: #fff;',
       '  background-image: ' + DARK_APPROVAL_RIPPLE + ', linear-gradient(var(--dss-orange-fill), var(--dss-orange-fill));',
@@ -340,6 +376,7 @@ window.__ModuleLoader__.load({
       '.dsh-session-status-hover[data-dsh-session-status-hover="file"] { --dss-hover-accent: #3fe2ae; }',
       '.dsh-session-status-hover[data-dsh-session-status-hover="cua"] { --dss-hover-accent: #b392ff; }',
       '.dsh-session-status-hover[data-dsh-session-status-hover="tool"] { --dss-hover-accent: #f07cff; }',
+      '.dsh-session-status-hover[data-dsh-session-status-hover="ptc"] { --dss-hover-accent: #ff83c4; }',
       '.dsh-session-status-hover[data-dsh-session-status-hover="approval"] { --dss-hover-accent: #ffa14a; }',
       '.dsh-session-status-hover[data-dsh-session-status-hover="complete"] { --dss-hover-accent: #62ea96; }',
 
@@ -389,11 +426,16 @@ window.__ModuleLoader__.load({
     /** Newest active tool responsible for the currently displayed tool state. */
     function activeToolForState(state, active) {
       if (!Array.isArray(active) || active.length === 0) return null
-      if (state !== 'cua' && state !== 'file' && state !== 'tool') return null
+      if (state !== 'cua' && state !== 'file' && state !== 'tool' && state !== 'ptc') return null
       for (let i = active.length - 1; i >= 0; i--) {
         const entry = active[i]
         if (!entry || typeof entry.name !== 'string') continue
-        const kind = classifyTool(entry.name)
+        const name = toolName(entry.name)
+        if (state === 'ptc') {
+          if (name === 'run_code') return entry
+          continue
+        }
+        const kind = classifyTool(name)
         if (state === 'tool' ? kind === 'tool' : kind === state) return entry
       }
       return null
