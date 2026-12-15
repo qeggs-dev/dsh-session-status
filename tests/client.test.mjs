@@ -36,6 +36,8 @@ test('client module exposes the slot marker and pure test hooks', () => {
   assert.equal(mod.inject[0], 'slots')
   assert.equal(mod.inject[1], 'locale')
   assert.equal(mod.__test.SLOT, 'sidebar.session.row.trailing')
+  assert.equal(mod.__test.HOVER_SLOT, 'sidebar.session.row.hover')
+  assert.equal(typeof mod.__test.StatusHover, 'function')
   assert.equal(mod.__test.ACTIVITY_KEY, 'dshSessionStatusActivity')
   assert.equal(typeof mod.apply, 'function')
 })
@@ -163,6 +165,9 @@ test('styles cover each state and include motion primitives', () => {
   assert.match(CSS, /0\.18 \+ 0\.82 \* \(0\.5 \+ 0\.5 \* sin\(var\(--dss-ripple-phase\)/)
   assert.match(CSS, /data-ds-theme-source="dark"/)
   assert.match(CSS, /--dss-glow: color-mix\(in srgb, var\(--dss-accent\) 55%, transparent\)/)
+  assert.match(CSS, /\.dsh-session-status-hover \{/)
+  assert.match(CSS, /--dsw-alias-hovercard-label-primary/)
+  assert.match(CSS, /--dsw-alias-hovercard-label-secondary/)
   assert.match(CSS, /--dss-light-bloom: rgba\(255, 255, 255, \.22\)/)
   assert.match(CSS, /inset 0 0 0 9999px var\(--dss-light-bloom\)/)
   assert.match(CSS, /box-shadow: 0 0 0 1\.5px var\(--dss-orange-line\)/)
@@ -173,19 +178,58 @@ test('styles cover each state and include motion primitives', () => {
   assert.ok(reduced.includes(':has([data-dsh-session-anim="tool"])::before'), 'reduced motion stops the tool edge rotation')
 })
 
-test('apply installs styles once and registers a trailing-slot marker', () => {
+test('StatusHover shows state name and model-written description and follows live state changes', () => {
+  const mod = loadClient()
+  const { StatusHover, STATE_LABELS, STATE_DESCRIPTION_KEYS, ACTIVITY_KEY } = mod.__test
+  let statusMap = new Map([['s1', { running: true, pendingInteraction: undefined }]])
+  let sessionList = { byId: { s1: { projectionValues: { [ACTIVITY_KEY]: { active: [{ id: 'c1', name: 'read' }] } } } } }
+  let statusSelectors = 0
+  let activitySelectors = 0
+  const props = {
+    sessionId: 's1',
+    useSessionStatus: selector => { statusSelectors++; return selector(statusMap) },
+    useSessions: selector => { activitySelectors++; return selector(sessionList) },
+    t: key => STATE_LABELS.zh[key] ?? key,
+  }
+  const text = node => typeof node === 'string' ? node : (node?.children ?? []).map(text).join(' ')
+  let node = StatusHover(props)
+  assert.equal(node.props['data-dsh-session-status-hover'], 'file')
+  assert.match(text(node), /正在操作文件/)
+  assert.match(text(node), /正在读取、搜索或修改文件/)
+  assert.ok(statusSelectors > 0 && activitySelectors > 0, 'both reactive roots are subscribed on render')
+  // The same open hover card re-renders with fresh selectors; it does not freeze a snapshot.
+  statusMap = new Map([['s1', { running: true, pendingInteraction: { kind: 'approval' } }]])
+  node = StatusHover(props)
+  assert.equal(node.props['data-dsh-session-status-hover'], 'approval')
+  assert.match(text(node), /等待审批或互动/)
+  assert.match(text(node), /正在等待你确认或补充信息/)
+  statusMap = new Map([['s1', { running: true, pendingInteraction: undefined }]])
+  sessionList = { byId: { s1: { projectionValues: { [ACTIVITY_KEY]: { active: [] } } } } }
+  node = StatusHover(props)
+  assert.equal(node.props['data-dsh-session-status-hover'], 'model')
+  assert.match(text(node), /模型输出中/)
+  assert.match(text(node), /模型正在阅读上下文/)
+  // Every state has localized non-empty descriptions in both dictionaries.
+  for (const key of Object.values(STATE_DESCRIPTION_KEYS)) {
+    assert.ok(STATE_LABELS.zh[key].length > 0 && STATE_LABELS.en[key].length > 0, key)
+  }
+  statusMap = new Map([['s1', { running: false, completionUnread: false }]])
+  assert.equal(StatusHover(props), null)
+})
+
+test('apply installs styles once and registers both row slots', () => {
   const doc = { byId: {}, head: { appendChild(node) { doc.byId[node.id] = node } }, documentElement: {}, getElementById(id) { return doc.byId[id] ?? null }, createElement() { return { id: '', textContent: '', remove() { delete doc.byId[this.id] } } } }
   const mod = loadClient({ document: doc })
   {
     const effects = []
     const locales = []
-    let injected
+    const registrations = []
     const ctx = {
       effect(fn) { effects.push(fn()) },
       locale: { register(ns, dictionary) { locales.push({ ns, dictionary }); return () => {} } },
       slots: {
-        inject(name, fn) { injected = name; fn() },
-        register(options, component) { injected = { options, component } },
+        inject(name, fn) { fn() },
+        register(options, component) { registrations.push({ options, component }) },
       },
     }
     mod.apply(ctx)
@@ -193,10 +237,14 @@ test('apply installs styles once and registers a trailing-slot marker', () => {
     assert.equal(locales.length, 1)
     assert.equal(locales[0].ns, mod.__test.NS)
     assert.equal(locales[0].dictionary.zh.stateFile, '正在操作文件')
-    assert.equal(injected.options.name, 'sidebar.session.row.trailing')
-    assert.equal(injected.options.id, 'dsh-session-status')
-    assert.equal(injected.options.locale, mod.__test.NS)
-    assert.equal(injected.component, mod.__test.StatusMarker)
+    assert.equal(locales[0].dictionary.zh.stateFileDescription, '正在读取、搜索或修改文件，为当前任务收集和整理材料。')
+    const bySlot = Object.fromEntries(registrations.map(entry => [entry.options.name, entry]))
+    assert.equal(bySlot[mod.__test.SLOT].options.id, 'dsh-session-status')
+    assert.equal(bySlot[mod.__test.SLOT].options.locale, mod.__test.NS)
+    assert.equal(bySlot[mod.__test.SLOT].component, mod.__test.StatusMarker)
+    assert.equal(bySlot[mod.__test.HOVER_SLOT].options.id, mod.__test.HOVER_SLOT_ID)
+    assert.equal(bySlot[mod.__test.HOVER_SLOT].options.locale, mod.__test.NS)
+    assert.equal(bySlot[mod.__test.HOVER_SLOT].component, mod.__test.StatusHover)
     for (const disposer of effects) assert.equal(typeof disposer, 'function')
     for (const disposer of effects) disposer()
     assert.equal(doc.byId[mod.__test.STYLE_ID], undefined)

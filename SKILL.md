@@ -15,9 +15,10 @@ description: Install and verify the dsh-session-status DSH Web plugin that anima
 ## Verify
 
 1. In the sidebar, a running session row should show translucent pale-blue gradient ripple flowing left to right while the model is outputting, pale-green translucent ripples oscillating back and forth for file tools, a pale-purple card with a rotating edge for CUA, a pale-magenta translucent ripple with a rotating edge for other tools, a circular radial sin() opacity ripple from the centre with the same complete orange outline as the other states while an interaction is pending, and a colourless pale-green outlined card while the DSH unread-completion green dot is present.
-2. Check that idle/blank rows and archived rows have no new decoration and that title/time/click work normally.
-3. Toggle light/dark appearance and confirm legibility.
-4. Remove the plugin with `plugin_manager` (`remove_bundle`) and confirm no markers or styles remain.
-5. If installing the tgz, expect `application: applied` or a next-step instruction from the plugin manager; do not claim success from source files alone.
+2. Hover a stateful session row: the native DSH hover card should show a state-name badge with a short model-written description. While that card stays open, trigger another state (e.g. tool -> model) and confirm the name and description update live.
+3. Check that idle/blank rows and archived rows have no new decoration and that title/time/click work normally.
+4. Toggle light/dark appearance and confirm legibility.
+5. Remove the plugin with `plugin_manager` (`remove_bundle`) and confirm no markers or styles remain.
+6. If installing the tgz, expect `application: applied` or a next-step instruction from the plugin manager; do not claim success from source files alone.
 
 In a checkout, the source docs are `docs/usage.md`, `docs/design.md`, `docs/boundaries.md`, and `docs/verification.md`. In this skill bundle the same files are under `references/`. The nested plugin tarball contains the plugin checkout docs as well.

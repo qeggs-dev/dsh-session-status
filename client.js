@@ -22,22 +22,47 @@ window.__ModuleLoader__.load({
     const ACTIVITY_KEY = 'dshSessionStatusActivity'
     const SLOT = 'sidebar.session.row.trailing'
     const SLOT_ID = 'dsh-session-status'
+    const HOVER_SLOT = 'sidebar.session.row.hover'
+    const HOVER_SLOT_ID = 'dsh-session-status-hover'
     const NS = 'dsh-session-status'
 
     const STATE_LABEL_KEYS = {
       model: 'stateModel', file: 'stateFile', cua: 'stateCua',
       tool: 'stateTool', approval: 'stateApproval', complete: 'stateComplete',
     }
+    const STATE_DESCRIPTION_KEYS = {
+      model: 'stateModelDescription', file: 'stateFileDescription', cua: 'stateCuaDescription',
+      tool: 'stateToolDescription', approval: 'stateApprovalDescription', complete: 'stateCompleteDescription',
+    }
     const STATE_LABELS = {
       zh: {
         stateModel: '模型输出中', stateFile: '正在操作文件', stateCua: '正在操作电脑',
         stateTool: '正在调用工具', stateApproval: '等待审批或互动', stateComplete: '任务已完成',
+        stateModelDescription: '模型正在阅读上下文、权衡下一步，并组织回复文本。',
+        stateFileDescription: '正在读取、搜索或修改文件，为当前任务收集和整理材料。',
+        stateCuaDescription: '正在查看屏幕，并通过点击、输入等方式操作电脑。',
+        stateToolDescription: '正在调用工具执行任务；接下来会根据返回结果继续推理。',
+        stateApprovalDescription: '正在等待你确认或补充信息，收到回应后会继续处理。',
+        stateCompleteDescription: '这一轮任务已经完成；会话仍处于未读状态，打开后提醒会消失。',
       },
       en: {
         stateModel: 'Model is generating a response', stateFile: 'File operation in progress',
         stateCua: 'Computer use in progress', stateTool: 'Tool call in progress',
         stateApproval: 'Waiting for approval or interaction', stateComplete: 'Task completed',
+        stateModelDescription: 'The model is reading the context, weighing its next step, and composing a response.',
+        stateFileDescription: 'Reading, searching, or editing files to gather and shape what this task needs.',
+        stateCuaDescription: 'Looking at the screen and operating the computer with clicks and typing.',
+        stateToolDescription: 'Calling a tool to carry out the task; the next step follows from its result.',
+        stateApprovalDescription: 'Waiting for your confirmation or input before continuing the task.',
+        stateCompleteDescription: 'This turn is complete; the conversation is still marked unread and will clear when opened.',
       },
+    }
+
+    function localizedStateText(props, key) {
+      const translated = typeof props.t === 'function' ? props.t(key) : undefined
+      return typeof translated === 'string' && translated.length > 0 && translated !== key
+        ? translated
+        : STATE_LABELS.en[key]
     }
 
     /* File-tool names are drawn from the shipped fs/fs-search packages and the
@@ -301,6 +326,19 @@ window.__ModuleLoader__.load({
       '  box-shadow: 0 0 0 1.5px var(--dss-success-line), 0 0 5px var(--dss-glow), 0 0 20px var(--dss-glow);',
       '}',
 
+      /* ---- native Session hover card: state type name + model-written description ---- */
+      '.dsh-session-status-hover { display: flex; align-items: flex-start; gap: 7px; padding: 7px 9px 8px; border-radius: 9px; background: color-mix(in srgb, var(--dss-hover-accent) 14%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--dss-hover-accent) 32%, transparent); }',
+      '.dsh-session-status-hover-dot { flex: none; width: 6px; height: 6px; margin-top: 6px; border-radius: 50%; background: var(--dss-hover-accent); box-shadow: 0 0 7px var(--dss-hover-accent); }',
+      '.dsh-session-status-hover-body { min-width: 0; display: flex; flex-direction: column; gap: 2px; }',
+      '.dsh-session-status-hover-name { font-size: 12px; line-height: 18px; font-weight: 600; color: var(--dsw-alias-hovercard-label-primary, #f4f4f5); }',
+      '.dsh-session-status-hover-desc { font-size: 12px; line-height: 17px; color: var(--dsw-alias-hovercard-label-secondary, #b8b8bd); overflow-wrap: anywhere; }',
+      '.dsh-session-status-hover[data-dsh-session-status-hover="model"] { --dss-hover-accent: #4cc9ff; }',
+      '.dsh-session-status-hover[data-dsh-session-status-hover="file"] { --dss-hover-accent: #3fe2ae; }',
+      '.dsh-session-status-hover[data-dsh-session-status-hover="cua"] { --dss-hover-accent: #b392ff; }',
+      '.dsh-session-status-hover[data-dsh-session-status-hover="tool"] { --dss-hover-accent: #f07cff; }',
+      '.dsh-session-status-hover[data-dsh-session-status-hover="approval"] { --dss-hover-accent: #ffa14a; }',
+      '.dsh-session-status-hover[data-dsh-session-status-hover="complete"] { --dss-hover-accent: #62ea96; }',
+
       '@media (prefers-reduced-motion: reduce) {',
       '  ' + ANY + ' { animation: none !important; }',
       '  ' + RING + ' { animation: none !important; }',
@@ -314,11 +352,7 @@ window.__ModuleLoader__.load({
       const status = useSessionStatus(snapshot => snapshot.get(sessionId))
       const activity = useSessions(state => state.byId[sessionId]?.projectionValues?.[ACTIVITY_KEY])
       const state = deriveSessionState(status, activity)
-      const key = state === null ? null : STATE_LABEL_KEYS[state]
-      const translated = key !== null && typeof props.t === 'function' ? props.t(key) : undefined
-      const label = key === null ? null : (typeof translated === 'string' && translated.length > 0 && translated !== key
-        ? translated
-        : STATE_LABELS.en[key])
+      const label = state === null ? null : localizedStateText(props, STATE_LABEL_KEYS[state])
       const ref = React.useRef(null)
       React.useEffect(() => {
         const node = ref.current
@@ -348,6 +382,32 @@ window.__ModuleLoader__.load({
       })
     }
 
+    /**
+     * Native Session hover-card section. It subscribes to the same roots as the
+     * row marker, so the state name and description re-render while the card
+     * remains open whenever the running state or active tool changes.
+     */
+    function StatusHover(props) {
+      const sessionId = props.sessionId
+      const status = props.useSessionStatus(snapshot => snapshot.get(sessionId))
+      const activity = props.useSessions(state => state.byId[sessionId]?.projectionValues?.[ACTIVITY_KEY])
+      const state = deriveSessionState(status, activity)
+      if (state === null) return null
+      const label = localizedStateText(props, STATE_LABEL_KEYS[state])
+      const description = localizedStateText(props, STATE_DESCRIPTION_KEYS[state])
+      return h('div', {
+        className: 'dsh-session-status-hover',
+        'data-dsh-session-status-hover': state,
+        'aria-live': 'polite',
+      },
+        h('span', { className: 'dsh-session-status-hover-dot', 'aria-hidden': 'true' }),
+        h('div', { className: 'dsh-session-status-hover-body' },
+          h('div', { className: 'dsh-session-status-hover-name' }, label),
+          h('div', { className: 'dsh-session-status-hover-desc' }, description),
+        ),
+      )
+    }
+
     function installStyles(doc) {
       let style = doc.getElementById(STYLE_ID)
       if (style === null || style === undefined) {
@@ -372,6 +432,12 @@ window.__ModuleLoader__.load({
           order: 400,
           locale: NS,
         }, StatusMarker))
+        ctx.slots.inject(HOVER_SLOT, () => ctx.slots.register({
+          name: HOVER_SLOT,
+          id: HOVER_SLOT_ID,
+          order: 400,
+          locale: NS,
+        }, StatusHover))
       },
       __test: {
         MARKER_ATTR,
@@ -379,7 +445,10 @@ window.__ModuleLoader__.load({
         ACTIVITY_KEY,
         SLOT,
         SLOT_ID,
+        HOVER_SLOT,
+        HOVER_SLOT_ID,
         NS,
+        STATE_DESCRIPTION_KEYS,
         STATE_LABELS,
         RIPPLE_CYCLES,
         RIPPLE_OPACITY_FLOOR,
@@ -389,6 +458,7 @@ window.__ModuleLoader__.load({
         classifyActiveTools,
         deriveSessionState,
         StatusMarker,
+        StatusHover,
         installStyles,
       },
     }

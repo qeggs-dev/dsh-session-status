@@ -17,10 +17,17 @@
 ## 挂载方式
 
 1. Host：`ctx.sessionProjections.register()` 注册 `dshSessionStatusActivity`。状态为纯 JSON：`{active: [{id, name}]}`，只有 `tool/call`、`tool/result`、`tool/ptc-dispatch-start`、`tool/ptc-dispatch` 与回合边界改变引用。运行、审批等待、未读完成都由官方会话状态表决定。
-2. Client：`ctx.slots.inject('sidebar.session.row.trailing', ...)` 注册 marker。`useSessionStatus` 取即时运行态，`useSessions` 取 summary 投影。
+2. Client：`ctx.slots.inject('sidebar.session.row.trailing', ...)` 注册 marker；同一包还把 `StatusHover` 注册到宿主 `sidebar.session.row.hover` 插槽，在 DSH 原生 HoverCard 的 `hoverContent` 中加入“状态类型名称 + 模型编写的描述”块。`StatusHover` 与 marker 一样调用 `useSessionStatus` / `useSessions` 的实时 selector，因此 hover 卡片保持打开时，状态或活跃工具一变就会重渲染，不需要等下一次打开。没有状态时它返回 `null`，原悬浮窗保持不变。
 3. 样式由插件 `ctx.effect` 注入一个 `<style>`；卸载时移除。旋转环用宿主行元素的 `::before`，拖动排序时（`dropBefore`/`dropAfter`）主动让出伪元素，不覆盖宿主的拖放标记。
 4. 中间不绘制三角网格、扫光、正弦线或其它纹理：只保留由透明度渐变构成的波纹（审批为从中心扩散的透明涟漪），连同铺满到行边缘的底色（`background-clip/origin: border-box`）与描边。
 5. `prefers-reduced-motion: reduce` 时停止所有动画（含 CUA/工具的 `::before` 旋转描边），保留静态可辨认的透明波纹、颜色与边缘。
+
+## 原生悬浮窗
+
+- 只在宿主本来就会挂载的 `sidebar.session.row.hover` slot 内追加内容，不新建浮层、不替换宿主的 HoverCard；宿主关闭 hover 时该 slot 自然卸载。
+- 内容：带状态 accent 色的小圆点、状态类型名称（如「正在调用工具」）和一句本地化描述文案（`state*Description`，中英词典）。描述是模型（插件作者）写好的静态文案，不是运行时 LLM 调用。
+- 该块使用宿主 hover card 的暗色表面文字 token：`--dsw-alias-hovercard-label-primary` / `secondary`；用 `aria-live="polite"` 帮助读屏感知变化。
+- 实时更新：`StatusHover` 每次 render 都订阅和行 marker 相同的两个 root hooks。状态从工具调用变为模型输出时，同一张打开着的卡片会直接换字，不会保留旧快照。
 
 ## 可访问性
 
