@@ -1,0 +1,134 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
+import vm from 'node:vm'
+
+const source = readFileSync(fileURLToPath(new URL('../client.js', import.meta.url)), 'utf8')
+
+function loadClient(extraGlobals = {}) {
+  let entry
+  const sandbox = {
+    window: { __ModuleLoader__: { load(value) { entry = value } } },
+    encodeURIComponent,
+    console,
+    ...extraGlobals,
+  }
+  new vm.Script(source, { filename: 'client.js' }).runInNewContext(sandbox)
+  assert.ok(entry, 'client module registers through __ModuleLoader__')
+  assert.equal(entry.id, '@local/dsh-session-status')
+  return entry.factory((id) => {
+    assert.equal(id, 'react')
+    return { createElement: (type, props, ...children) => ({ type, props, children }) }
+  })
+}
+
+test('client module exposes the slot marker and pure test hooks', () => {
+  const mod = loadClient()
+  assert.equal(mod.inject.length, 1)
+  assert.equal(mod.inject[0], 'slots')
+  assert.equal(mod.__test.SLOT, 'sidebar.session.row.trailing')
+  assert.equal(mod.__test.ACTIVITY_KEY, 'dshSessionStatusActivity')
+  assert.equal(typeof mod.apply, 'function')
+})
+
+test('classification recognises CUA, file tools and generic tools', () => {
+  const { classifyTool } = loadClient().__test
+  assert.equal(classifyTool('cua'), 'cua')
+  assert.equal(classifyTool('cua_run_code'), 'cua')
+  assert.equal(classifyTool('mcp__cua_observe'), 'cua')
+  assert.equal(classifyTool('computer-use'), 'cua')
+  for (const name of ['read', 'write', 'edit', 'glob', 'grep', 'match_paths', 'apply_patch', 'diff_edit', 'fs_read', 'read_image']) {
+    assert.equal(classifyTool(name), 'file', name)
+  }
+  for (const name of ['run_code', 'pwsh', 'session_search', 'developer_console']) {
+    assert.equal(classifyTool(name), 'tool', name)
+  }
+})
+
+test('active tool priority handles nested PTC calls', () => {
+  const { classifyActiveTools } = loadClient().__test
+  assert.equal(classifyActiveTools([]), null)
+  assert.equal(classifyActiveTools([{ name: 'run_code' }]), 'tool')
+  assert.equal(classifyActiveTools([{ name: 'run_code' }, { name: 'read' }]), 'file')
+  assert.equal(classifyActiveTools([{ name: 'run_code' }, { name: 'read' }, { name: 'cua' }]), 'cua')
+  assert.equal(classifyActiveTools([{ name: 'write' }, { name: 'grep' }]), 'file')
+})
+
+test('derived state follows the required visual priority', () => {
+  const { deriveSessionState } = loadClient().__test
+  const activity = (active, outcome = null) => ({ active: active.map(name => ({ id: name, name })), outcome })
+
+  assert.equal(deriveSessionState({ running: true, pendingInteraction: null }, activity([])), 'model')
+  assert.equal(deriveSessionState({ running: true, pendingInteraction: { kind: 'approval' } }, activity(['cua'])), 'approval')
+  assert.equal(deriveSessionState({ running: true }, activity(['run_code', 'read'])), 'file')
+  assert.equal(deriveSessionState({ running: true }, activity(['run_code', 'cua_run_code'])), 'cua')
+  assert.equal(deriveSessionState({ running: true }, activity(['run_code'])), 'tool')
+  assert.equal(deriveSessionState({ running: true }, null), 'model')
+  assert.equal(deriveSessionState({ running: false, completionUnread: true, completionFailed: false }, activity([])), 'complete')
+  assert.equal(deriveSessionState({ running: false, completionUnread: true, completionFailed: true }, activity([])), null)
+  assert.equal(deriveSessionState({ running: false }, activity([], 'completed')), 'complete')
+  assert.equal(deriveSessionState({ running: false }, activity([], 'error')), null)
+  assert.equal(deriveSessionState(undefined, undefined), null)
+  assert.equal(deriveSessionState({ running: false, pendingInteraction: { kind: 'question' } }, null), 'approval')
+})
+
+test('StatusMarker reads both root hooks and emits the marker attribute', () => {
+  const { StatusMarker, ACTIVITY_KEY, MARKER_ATTR } = loadClient().__test
+  const statusMap = new Map([['s1', { running: true, pendingInteraction: undefined, completionUnread: false, completionFailed: false }]])
+  const list = { byId: { s1: { projectionValues: { [ACTIVITY_KEY]: { active: [{ id: 'c1', name: 'read' }], outcome: null } } } } }
+  const props = {
+    sessionId: 's1',
+    useSessionStatus: selector => selector(statusMap),
+    useSessions: selector => selector(list),
+  }
+  const node = StatusMarker(props)
+  assert.equal(node.type, 'span')
+  assert.equal(node.props[MARKER_ATTR], 'file')
+  assert.equal(node.props['aria-hidden'], 'true')
+
+  const idleProps = {
+    sessionId: 's2',
+    useSessionStatus: selector => selector(statusMap),
+    useSessions: selector => selector({ byId: {} }),
+  }
+  assert.equal(StatusMarker(idleProps), null)
+})
+
+test('styles cover each state and include motion primitives', () => {
+  const { CSS, MARKER_ATTR } = loadClient().__test
+  assert.match(CSS, new RegExp('\\[' + MARKER_ATTR + '\\]'))
+  for (const state of ['model', 'file', 'cua', 'tool', 'approval', 'complete']) {
+    assert.match(CSS, new RegExp('data-dsh-session-anim="' + state + '"'))
+  }
+  for (const animation of ['dss-model-flow', 'dss-file-oscillate', 'dss-tool-wave', 'dss-approval-ripple', 'dss-orbit-spin']) {
+    assert.match(CSS, new RegExp('@keyframes ' + animation))
+  }
+  assert.match(CSS, /@property --dss-orbit-angle/)
+  assert.match(CSS, /mask-composite: exclude/)
+  assert.match(CSS, /prefers-reduced-motion/)
+})
+
+test('apply installs styles once and registers a trailing-slot marker', () => {
+  const doc = { byId: {}, head: { appendChild(node) { doc.byId[node.id] = node } }, documentElement: {}, getElementById(id) { return doc.byId[id] ?? null }, createElement() { return { id: '', textContent: '', remove() { delete doc.byId[this.id] } } } }
+  const mod = loadClient({ document: doc })
+  {
+    const effects = []
+    let injected
+    const ctx = {
+      effect(fn) { effects.push(fn()) },
+      slots: {
+        inject(name, fn) { injected = name; fn() },
+        register(options, component) { injected = { options, component } },
+      },
+    }
+    mod.apply(ctx)
+    assert.equal(doc.byId[mod.__test.STYLE_ID].textContent, mod.__test.CSS)
+    assert.equal(injected.options.name, 'sidebar.session.row.trailing')
+    assert.equal(injected.options.id, 'dsh-session-status')
+    assert.equal(injected.component, mod.__test.StatusMarker)
+    assert.equal(typeof effects[0], 'function')
+    effects[0]()
+    assert.equal(doc.byId[mod.__test.STYLE_ID], undefined)
+  }
+})

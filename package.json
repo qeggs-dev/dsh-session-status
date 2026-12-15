@@ -1,0 +1,54 @@
+{
+  "name": "@local/dsh-session-status",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Animates sidebar session rows for the active agent state: model output, file tools, CUA, tool calls, pending input, and completion.",
+  "type": "module",
+  "license": "MIT",
+  "author": "Qeggs",
+  "keywords": [
+    "dsh-plugin",
+    "dsh-client-plugin",
+    "sidebar",
+    "session-status",
+    "animation"
+  ],
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "lib/*.js",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "docs",
+    "README.md",
+    "SKILL.md",
+    "LICENSE",
+    "icon.svg"
+  ],
+  "scripts": {
+    "test": "node --test-isolation=none --test tests/*.test.mjs",
+    "pack": "node scripts/pack.mjs"
+  },
+  "engines": {
+    "dsh": "^0.3.0-rc.2"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-workspace",
+        "@deepseek-ai/dsh-client-ui-session-status"
+      ]
+    }
+  }
+}

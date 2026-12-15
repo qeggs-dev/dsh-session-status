@@ -1,0 +1,3 @@
+- insert:
+    - id: dsh-session-status
+      name: '@local/dsh-session-status'

@@ -1,0 +1,23 @@
+---
+name: dsh-session-status
+description: Install and verify the dsh-session-status DSH Web plugin that animates sidebar session rows for model output, file tools, CUA, tool calls, pending approval and completed turns.
+---
+
+# dsh-session-status installer
+
+## Install
+
+1. Keep this skill bundle unpacked where the Agent can read it.
+2. Locate its `plugin/dsh-session-status-0.1.0.tgz` file and call `plugin_manager` with `action: install_bundle` and the tgz absolute path as `target`.
+3. Refresh the DSH page. For a directory checkout, call `install_bundle` with the checkout directory instead.
+4. There are no dependencies to install, no config, no model tools and no credentials. Compatible with DeepSeek Harness 0.3.0-rc.2+ in the 0.3 series.
+
+## Verify
+
+1. In the sidebar, a running session row should show pale-blue waves flowing left to right while the model is outputting, pale-green opposing waves for file tools, a pale-purple card with a rotating edge for CUA, a pale-magenta wave with a rotating edge for other tools, an orange centre ripple with fading side strokes while an interaction is pending, and a colourless pale-green outlined card after a completed turn.
+2. Check that idle/blank rows and archived rows have no new decoration and that title/time/click work normally.
+3. Toggle light/dark appearance and confirm legibility.
+4. Remove the plugin with `plugin_manager` (`remove_bundle`) and confirm no markers or styles remain.
+5. If installing the tgz, expect `application: applied` or a next-step instruction from the plugin manager; do not claim success from source files alone.
+
+In a checkout, the source docs are `docs/usage.md`, `docs/design.md`, `docs/boundaries.md`, and `docs/verification.md`. In this skill bundle the same files are under `references/`. The nested plugin tarball contains the plugin checkout docs as well.

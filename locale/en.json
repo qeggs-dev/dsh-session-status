@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Session status animations",
+    "description": "Animates sidebar session rows for the active agent state: model output, file operations, CUA, tool calls, pending approval, and completion."
+  }
+}
