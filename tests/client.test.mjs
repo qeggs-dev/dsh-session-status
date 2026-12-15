@@ -141,6 +141,8 @@ test('styles cover each state and include motion primitives', () => {
   assert.match(CSS, /@property --dss-orbit-angle/)
   assert.match(CSS, /mask-composite: exclude/)
   assert.match(CSS, /prefers-reduced-motion/)
+  assert.match(CSS, /--dss-sheen: light-dark\(/)
+  assert.match(CSS, /var\(--dss-sheen\) 44% 68%/)
   assert.match(CSS, /data-ds-theme-source="dark"/)
   assert.match(CSS, /backdrop-filter: blur\(6px\) saturate\(1\.45\)/)
   assert.match(CSS, /--dss-glow: color-mix\(in srgb, var\(--dss-accent\) 55%, transparent\)/)

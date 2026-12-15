@@ -26,5 +26,5 @@
 
 ## 主题
 
-- 模型输出使用 `--dsw-alias-state-business-primary`，文件操作与完成使用 `--dsw-alias-state-success-primary`，CUA 使用 `--dsw-alias-state-done-primary`，审批使用 `--dsw-alias-state-warn-primary`。
-- 洋红由宿主的 error 与 done 状态色混合；波纹、底色与描边的淡色通过 `color-mix` 得到，亮/暗主题由宿主 token 自动适应。模型/文件/工具是横向透明度渐变波纹，审批是正圆径向 `sin()` 透明度涟漪；没有固定色的线稿纹理。
+- 状态色由 `light-dark()` 提供亮/暗两套明亮高饱和色板（天蓝、翠绿、紫罗兰、亮洋红、橙、绿）；暗色阶更亮，并叠加内外边缘发光与 `backdrop-filter` 毛玻璃。
+- 亮色底色改用不透明的 `color-mix(in oklch, accent 40%, #fff)`，避免现代浏览器里半透明色叠白导致的发灰。模型/文件/工具是横向的非对称透明度波纹（宽白高光平台＋深色肩部）；审批是正圆径向 `sin()` 透明度涟漪；没有固定色的线稿纹理。
