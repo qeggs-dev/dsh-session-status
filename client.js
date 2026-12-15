@@ -116,6 +116,7 @@ window.__ModuleLoader__.load({
        farthest-side radius is half the container width on a wide row; 1.25 cycles means
        wavelength = 0.5W / 1.25 = 0.4W, above the requested one-third-of-width minimum. */
     const RIPPLE_CYCLES = 1.25
+    const RIPPLE_OPACITY_FLOOR = 0.18
     function approvalRippleGradient() {
       const stops = []
       const count = 64
@@ -124,7 +125,9 @@ window.__ModuleLoader__.load({
         const p = i / count
         const angle = (p * Math.PI * 2 * cycles).toFixed(4)
         const peak = (42 * Math.pow(1 - p, 0.8)).toFixed(2)
-        const mix = 'color-mix(in srgb, var(--dss-orange) calc(' + peak + '% * (0.5 + 0.5 * sin(var(--dss-ripple-phase) - ' + angle + 'rad))), transparent)'
+        const low = RIPPLE_OPACITY_FLOOR.toFixed(2)
+        const high = (1 - RIPPLE_OPACITY_FLOOR).toFixed(2)
+        const mix = 'color-mix(in srgb, var(--dss-orange) calc(' + peak + '% * (' + low + ' + ' + high + ' * (0.5 + 0.5 * sin(var(--dss-ripple-phase) - ' + angle + 'rad)))), transparent)'
         stops.push(mix + ' ' + (p * 100).toFixed(2) + '%')
       }
       return 'radial-gradient(circle farthest-side at center, ' + stops.join(', ') + ')'
@@ -135,7 +138,7 @@ window.__ModuleLoader__.load({
       '/* dsh-session-status: host row animations */',
       '@property --dss-orbit-angle { syntax: "<angle>"; inherits: false; initial-value: 0deg; }',
       '@property --dss-ripple-phase { syntax: "<angle>"; inherits: false; initial-value: 0deg; }',
-      ANY + ' { background-clip: border-box; background-origin: border-box; position: relative; isolation: isolate; --dss-glow: color-mix(in srgb, var(--dss-accent) 55%, transparent); --dss-sheen: light-dark(rgba(255,255,255,.92), rgba(255,255,255,.48)); }',
+      ANY + ' { background-clip: border-box; background-origin: border-box; position: relative; isolation: isolate; --dss-glow: color-mix(in srgb, var(--dss-accent) 55%, transparent); --dss-floor: color-mix(in srgb, var(--dss-accent) 16%, transparent); }',
 
       /* ---- 模型输出中: a translucent pale-blue ripple flowing left to right + colour + constant outline ---- */
       sel('model') + ' {',
@@ -143,18 +146,17 @@ window.__ModuleLoader__.load({
       '  --dss-accent: var(--dss-blue);',
       '  --dss-model-line: var(--dss-blue);',
       '  --dss-model-ripple: color-mix(in srgb, var(--dss-blue) 50%, transparent);',
-      '  --dss-model-deep: color-mix(in srgb, var(--dss-blue) 70%, transparent);',
       '  --dss-model-tint: color-mix(in oklch, var(--dss-blue) 40%, #fff);',
       '  box-shadow: 0 0 0 1.5px var(--dss-model-line), 0 0 16px -8px var(--dss-blue);',
-      '  background-image: linear-gradient(90deg, transparent 0%, var(--dss-model-ripple) 14%, var(--dss-model-deep) 32%, var(--dss-sheen) 44% 68%, var(--dss-model-deep) 80%, var(--dss-model-ripple) 88%, transparent 100%), linear-gradient(var(--dss-model-tint), var(--dss-model-tint));',
-      '  background-size: 72% 100%, 100% 100%;',
-      '  background-repeat: no-repeat, no-repeat;',
-      '  background-position: 0% 0, 0 0;',
+      '  background-image: linear-gradient(90deg, transparent 0%, var(--dss-model-ripple) 50%, transparent 100%), linear-gradient(var(--dss-floor), var(--dss-floor)), linear-gradient(var(--dss-model-tint), var(--dss-model-tint));',
+      '  background-size: 58% 100%, 100% 100%, 100% 100%;',
+      '  background-repeat: no-repeat, no-repeat, no-repeat;',
+      '  background-position: 0% 0, 0 0, 0 0;',
       '  animation: dss-model-flow 2.8s linear infinite;',
       '}',
       '@keyframes dss-model-flow {',
-      '  from { background-position: 0% 0, 0 0; }',
-      '  to { background-position: 100% 0, 0 0; }',
+      '  from { background-position: 0% 0, 0 0, 0 0; }',
+      '  to { background-position: 100% 0, 0 0, 0 0; }',
       '}',
 
       /* ---- 文件操作: two translucent green ripples oscillating in opposite directions + constant outline ---- */
@@ -164,18 +166,17 @@ window.__ModuleLoader__.load({
       '  --dss-file-line: var(--dss-green);',
       '  --dss-file-ripple-a: color-mix(in srgb, var(--dss-green) 50%, transparent);',
       '  --dss-file-ripple-b: color-mix(in srgb, var(--dss-green) 34%, transparent);',
-      '  --dss-file-deep: color-mix(in srgb, var(--dss-green) 70%, transparent);',
       '  --dss-file-tint: color-mix(in oklch, var(--dss-green) 40%, #fff);',
       '  box-shadow: 0 0 0 1.5px var(--dss-file-line), 0 0 16px -8px var(--dss-green);',
-      '  background-image: linear-gradient(90deg, transparent 0%, var(--dss-file-ripple-a) 14%, var(--dss-file-deep) 32%, var(--dss-sheen) 44% 68%, var(--dss-file-deep) 80%, var(--dss-file-ripple-a) 88%, transparent 100%), linear-gradient(270deg, transparent 0%, var(--dss-file-ripple-b) 14%, var(--dss-file-deep) 32%, var(--dss-sheen) 44% 68%, var(--dss-file-deep) 80%, var(--dss-file-ripple-b) 88%, transparent 100%), linear-gradient(var(--dss-file-tint), var(--dss-file-tint));',
-      '  background-size: 70% 100%, 70% 100%, 100% 100%;',
-      '  background-repeat: no-repeat, no-repeat, no-repeat;',
-      '  background-position: 0% 0, 100% 0, 0 0;',
+      '  background-image: linear-gradient(90deg, transparent 0%, var(--dss-file-ripple-a) 50%, transparent 100%), linear-gradient(90deg, transparent 0%, var(--dss-file-ripple-b) 50%, transparent 100%), linear-gradient(var(--dss-floor), var(--dss-floor)), linear-gradient(var(--dss-file-tint), var(--dss-file-tint));',
+      '  background-size: 54% 100%, 54% 100%, 100% 100%, 100% 100%;',
+      '  background-repeat: no-repeat, no-repeat, no-repeat, no-repeat;',
+      '  background-position: 0% 0, 100% 0, 0 0, 0 0;',
       '  animation: dss-file-oscillate 3.2s ease-in-out infinite;',
       '}',
       '@keyframes dss-file-oscillate {',
-      '  0%, 100% { background-position: 0% 0, 100% 0, 0 0; }',
-      '  50% { background-position: 100% 0, 0% 0, 0 0; }',
+      '  0%, 100% { background-position: 0% 0, 100% 0, 0 0, 0 0; }',
+      '  50% { background-position: 100% 0, 0% 0, 0 0, 0 0; }',
       '}',
 
       /* ---- CUA: pale-purple tinted card, outline highlight orbiting its edge ---- */
@@ -200,18 +201,17 @@ window.__ModuleLoader__.load({
       '  --dss-orbit-soft: color-mix(in srgb, var(--dss-magenta) 44%, transparent);',
       '  --dss-orbit-duration: 2.8s;',
       '  --dss-tool-ripple: color-mix(in srgb, var(--dss-magenta) 48%, transparent);',
-      '  --dss-tool-deep: color-mix(in srgb, var(--dss-magenta) 68%, transparent);',
       '  --dss-tool-tint: color-mix(in oklch, var(--dss-magenta) 40%, #fff);',
       '  position: relative;',
-      '  background-image: linear-gradient(90deg, transparent 0%, var(--dss-tool-ripple) 14%, var(--dss-tool-deep) 32%, var(--dss-sheen) 44% 68%, var(--dss-tool-deep) 80%, var(--dss-tool-ripple) 88%, transparent 100%), linear-gradient(var(--dss-tool-tint), var(--dss-tool-tint));',
-      '  background-size: 72% 100%, 100% 100%;',
-      '  background-repeat: no-repeat, no-repeat;',
-      '  background-position: 0% 0, 0 0;',
+      '  background-image: linear-gradient(90deg, transparent 0%, var(--dss-tool-ripple) 50%, transparent 100%), linear-gradient(var(--dss-floor), var(--dss-floor)), linear-gradient(var(--dss-tool-tint), var(--dss-tool-tint));',
+      '  background-size: 56% 100%, 100% 100%, 100% 100%;',
+      '  background-repeat: no-repeat, no-repeat, no-repeat;',
+      '  background-position: 0% 0, 0 0, 0 0;',
       '  animation: dss-tool-wave 1.9s linear infinite;',
       '}',
       '@keyframes dss-tool-wave {',
-      '  from { background-position: 0% 0, 0 0; }',
-      '  to { background-position: 100% 0, 0 0; }',
+      '  from { background-position: 0% 0, 0 0, 0 0; }',
+      '  to { background-position: 100% 0, 0 0, 0 0; }',
       '}',
 
       RING + ' {',
@@ -385,6 +385,7 @@ window.__ModuleLoader__.load({
         NS,
         STATE_LABELS,
         RIPPLE_CYCLES,
+        RIPPLE_OPACITY_FLOOR,
         APPROVAL_RIPPLE,
         CSS,
         classifyTool,
