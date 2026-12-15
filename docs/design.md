@@ -6,7 +6,7 @@
 | 文件操作 | 淡绿透明度波纹双向来回震荡；描边常亮 | 两条透明→淡绿→透明渐变带，一条从左边、一条从右边出发；`background-position` 在 0%/100% 间缓入缓出、反复换向；`box-shadow` 常亮描边。 |
 | CUA | 淡紫卡片；高亮沿卡片边缘旋转 | 均匀的淡紫底色；覆盖整行的圆角 conic-gradient 环，`@property --dss-orbit-angle` 驱动旋转，底环保留暗描边。 |
 | 工具调用 | 淡洋红透明度波纹；高亮沿边缘旋转 | 透明→淡洋红→透明渐变带横向流动 + 与 CUA 同款的旋转边缘，节拍更快。 |
-| 等待审批/互动 | 淡橙正圆径向透明度涟漪从中心向外；只保留左右边、向中间渐隐 | `radial-gradient(circle farthest-side at center, …)` 的 65 个 stop 以 `sin(var(--dss-ripple-phase) - k r)` 调制透明度，`@property --dss-ripple-phase` 让波峰向边缘传播；正圆超出行的部分由元素边缘裁切。左右线性渐变的 1.5px 实边在 26px 内淡到透明；无上下边或外阴影。 |
+| 等待审批/互动 | 淡橙正圆径向透明度涟漪从中心向外；只保留左右边、向中间渐隐 | `radial-gradient(circle farthest-side at center, …)` 的 65 个 stop 以 `sin(var(--dss-ripple-phase) - k r)` 调制透明度，`@property --dss-ripple-phase` 让波峰向边缘传播；宽行 `farthest-side` 半径是半个容器宽，1.25 周期对应波长 `0.5W / 1.25 = 0.4W`（大于三分之一容器宽）；正圆超出行的部分由元素边缘裁切。左右线性渐变的 1.5px 实边在 26px 内淡到透明；无上下边或外阴影。 |
 | 完成任务 | 无色卡片，淡绿描边常亮 | 不铺背景图；只保留 `box-shadow` 的 1.5px 浅绿内/外边与轻微光晕。 |
 
 ## 挂载方式

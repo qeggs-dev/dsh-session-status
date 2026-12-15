@@ -109,11 +109,14 @@ window.__ModuleLoader__.load({
     const RING = ROW + ':not([class*="dropBefore"]):not([class*="dropAfter"]):has([' + MARKER_ATTR + '="cua"])::before, '
       + ROW + ':not([class*="dropBefore"]):not([class*="dropAfter"]):has([' + MARKER_ATTR + '="tool"])::before'
 
-    /* A radial trigonometric opacity profile: alpha(r, t) = envelope(r) * (1 + sin(phase(t) - k r)) / 2. */
+    /* A radial trigonometric opacity profile: alpha(r, t) = envelope(r) * (1 + sin(phase(t) - k r)) / 2.
+       farthest-side radius is half the container width on a wide row; 1.25 cycles means
+       wavelength = 0.5W / 1.25 = 0.4W, above the requested one-third-of-width minimum. */
+    const RIPPLE_CYCLES = 1.25
     function approvalRippleGradient() {
       const stops = []
       const count = 64
-      const cycles = 4.5
+      const cycles = RIPPLE_CYCLES
       for (let i = 0; i <= count; i++) {
         const p = i / count
         const angle = (p * Math.PI * 2 * cycles).toFixed(4)
@@ -320,6 +323,8 @@ window.__ModuleLoader__.load({
         SLOT_ID,
         NS,
         STATE_LABELS,
+        RIPPLE_CYCLES,
+        APPROVAL_RIPPLE,
         CSS,
         classifyTool,
         classifyActiveTools,

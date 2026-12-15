@@ -124,7 +124,7 @@ test('StatusMarker reads both root hooks and emits the marker attribute', () => 
 })
 
 test('styles cover each state and include motion primitives', () => {
-  const { CSS, MARKER_ATTR } = loadClient().__test
+  const { CSS, MARKER_ATTR, RIPPLE_CYCLES } = loadClient().__test
   assert.match(CSS, new RegExp('\\[' + MARKER_ATTR + '\\]'))
   for (const state of ['model', 'file', 'cua', 'tool', 'approval', 'complete']) {
     assert.match(CSS, new RegExp('data-dsh-session-anim="' + state + '"'))
@@ -134,6 +134,7 @@ test('styles cover each state and include motion primitives', () => {
   }
   assert.match(CSS, /background-origin: border-box/)
   assert.match(CSS, /radial-gradient\(circle farthest-side at center/)
+  assert.ok(RIPPLE_CYCLES <= 1.5, 'radial wavelength is at least one third of the row width')
   assert.match(CSS, /sin\(var\(--dss-ripple-phase\)/)
   assert.match(CSS, /@property --dss-ripple-phase/)
   assert.doesNotMatch(CSS, /ellipse at center/, 'the approval ripple is circular, not an oval')
