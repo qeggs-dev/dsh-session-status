@@ -108,6 +108,9 @@ window.__ModuleLoader__.load({
     const ANY = ROW + ':has(' + MARKER + ')'
     const RING = ROW + ':not([class*="dropBefore"]):not([class*="dropAfter"]):has([' + MARKER_ATTR + '="cua"])::before, '
       + ROW + ':not([class*="dropBefore"]):not([class*="dropAfter"]):has([' + MARKER_ATTR + '="tool"])::before'
+    const DARK_ROOT = ':root:where([data-ds-theme-source="dark"], [data-theme="dark"], [style*="color-scheme: dark"])'
+    const DARK_ANY = DARK_ROOT + ' ' + ANY
+    const DARK_GLASS = DARK_ROOT + ' ' + ROW + ':not([class*="dropBefore"]):not([class*="dropAfter"]):has(' + MARKER + ')::after'
 
     /* A radial trigonometric opacity profile: alpha(r, t) = envelope(r) * (1 + sin(phase(t) - k r)) / 2.
        farthest-side radius is half the container width on a wide row; 1.25 cycles means
@@ -120,7 +123,7 @@ window.__ModuleLoader__.load({
       for (let i = 0; i <= count; i++) {
         const p = i / count
         const angle = (p * Math.PI * 2 * cycles).toFixed(4)
-        const peak = (36 * Math.pow(1 - p, 0.8)).toFixed(2)
+        const peak = (39 * Math.pow(1 - p, 0.8)).toFixed(2)
         const mix = 'color-mix(in srgb, var(--dss-orange) calc(' + peak + '% * (0.5 + 0.5 * sin(var(--dss-ripple-phase) - ' + angle + 'rad))), transparent)'
         stops.push(mix + ' ' + (p * 100).toFixed(2) + '%')
       }
@@ -132,14 +135,15 @@ window.__ModuleLoader__.load({
       '/* dsh-session-status: host row animations */',
       '@property --dss-orbit-angle { syntax: "<angle>"; inherits: false; initial-value: 0deg; }',
       '@property --dss-ripple-phase { syntax: "<angle>"; inherits: false; initial-value: 0deg; }',
-      ANY + ' { background-clip: border-box; background-origin: border-box; }',
+      ANY + ' { background-clip: border-box; background-origin: border-box; position: relative; isolation: isolate; --dss-glow: color-mix(in srgb, var(--dss-accent) 55%, transparent); }',
 
       /* ---- 模型输出中: a translucent pale-blue ripple flowing left to right + colour + constant outline ---- */
       sel('model') + ' {',
       '  --dss-blue: var(--dsw-alias-state-business-primary, #4b83e8);',
-      '  --dss-model-line: color-mix(in srgb, var(--dss-blue) 68%, #fff);',
-      '  --dss-model-ripple: color-mix(in srgb, var(--dss-blue) 32%, transparent);',
-      '  --dss-model-tint: color-mix(in srgb, var(--dss-blue) 14%, transparent);',
+      '  --dss-accent: var(--dss-blue);',
+      '  --dss-model-line: color-mix(in srgb, var(--dss-blue) 88%, #fff);',
+      '  --dss-model-ripple: color-mix(in srgb, var(--dss-blue) 38%, transparent);',
+      '  --dss-model-tint: color-mix(in srgb, var(--dss-blue) 16%, transparent);',
       '  box-shadow: 0 0 0 1.5px var(--dss-model-line), 0 0 16px -8px var(--dss-blue);',
       '  background-image: linear-gradient(90deg, transparent 0%, var(--dss-model-ripple) 50%, transparent 100%), linear-gradient(var(--dss-model-tint), var(--dss-model-tint));',
       '  background-size: 58% 100%, 100% 100%;',
@@ -155,10 +159,11 @@ window.__ModuleLoader__.load({
       /* ---- 文件操作: two translucent green ripples oscillating in opposite directions + constant outline ---- */
       sel('file') + ' {',
       '  --dss-green: var(--dsw-alias-state-success-primary, #22c55e);',
-      '  --dss-file-line: color-mix(in srgb, var(--dss-green) 64%, #fff);',
-      '  --dss-file-ripple-a: color-mix(in srgb, var(--dss-green) 32%, transparent);',
-      '  --dss-file-ripple-b: color-mix(in srgb, var(--dss-green) 22%, transparent);',
-      '  --dss-file-tint: color-mix(in srgb, var(--dss-green) 14%, transparent);',
+      '  --dss-accent: var(--dss-green);',
+      '  --dss-file-line: color-mix(in srgb, var(--dss-green) 84%, #fff);',
+      '  --dss-file-ripple-a: color-mix(in srgb, var(--dss-green) 38%, transparent);',
+      '  --dss-file-ripple-b: color-mix(in srgb, var(--dss-green) 26%, transparent);',
+      '  --dss-file-tint: color-mix(in srgb, var(--dss-green) 16%, transparent);',
       '  box-shadow: 0 0 0 1.5px var(--dss-file-line), 0 0 16px -8px var(--dss-green);',
       '  background-image: linear-gradient(90deg, transparent 0%, var(--dss-file-ripple-a) 50%, transparent 100%), linear-gradient(90deg, transparent 0%, var(--dss-file-ripple-b) 50%, transparent 100%), linear-gradient(var(--dss-file-tint), var(--dss-file-tint));',
       '  background-size: 54% 100%, 54% 100%, 100% 100%;',
@@ -174,10 +179,11 @@ window.__ModuleLoader__.load({
       /* ---- CUA: pale-purple tinted card, outline highlight orbiting its edge ---- */
       sel('cua') + ' {',
       '  --dss-purple: var(--dsw-alias-state-done-primary, #7c3aed);',
-      '  --dss-orbit-color: color-mix(in srgb, var(--dss-purple) 70%, #fff);',
-      '  --dss-orbit-soft: color-mix(in srgb, var(--dss-purple) 30%, transparent);',
+      '  --dss-accent: var(--dss-purple);',
+      '  --dss-orbit-color: color-mix(in srgb, var(--dss-purple) 88%, #fff);',
+      '  --dss-orbit-soft: color-mix(in srgb, var(--dss-purple) 36%, transparent);',
       '  --dss-orbit-duration: 3.8s;',
-      '  --dss-purple-tint: color-mix(in srgb, var(--dss-purple) 18%, transparent);',
+      '  --dss-purple-tint: color-mix(in srgb, var(--dss-purple) 22%, transparent);',
       '  position: relative;',
       '  background-image: linear-gradient(var(--dss-purple-tint), var(--dss-purple-tint));',
       '  background-size: 100% 100%;',
@@ -186,12 +192,13 @@ window.__ModuleLoader__.load({
 
       /* ---- 工具调用: pale-magenta card wave + outline highlight orbiting its edge ---- */
       sel('tool') + ' {',
-      '  --dss-magenta: color-mix(in srgb, var(--dsw-alias-state-error-primary, #ec4899) 45%, var(--dsw-alias-state-done-primary, #a855f7));',
-      '  --dss-orbit-color: color-mix(in srgb, var(--dss-magenta) 70%, #fff);',
-      '  --dss-orbit-soft: color-mix(in srgb, var(--dss-magenta) 30%, transparent);',
+      '  --dss-magenta: color-mix(in srgb, var(--dsw-alias-state-error-primary, #ec4899) 50%, var(--dsw-alias-state-done-primary, #a855f7));',
+      '  --dss-accent: var(--dss-magenta);',
+      '  --dss-orbit-color: color-mix(in srgb, var(--dss-magenta) 86%, #fff);',
+      '  --dss-orbit-soft: color-mix(in srgb, var(--dss-magenta) 34%, transparent);',
       '  --dss-orbit-duration: 2.8s;',
-      '  --dss-tool-ripple: color-mix(in srgb, var(--dss-magenta) 30%, transparent);',
-      '  --dss-tool-tint: color-mix(in srgb, var(--dss-magenta) 15%, transparent);',
+      '  --dss-tool-ripple: color-mix(in srgb, var(--dss-magenta) 36%, transparent);',
+      '  --dss-tool-tint: color-mix(in srgb, var(--dss-magenta) 18%, transparent);',
       '  position: relative;',
       '  background-image: linear-gradient(90deg, transparent 0%, var(--dss-tool-ripple) 50%, transparent 100%), linear-gradient(var(--dss-tool-tint), var(--dss-tool-tint));',
       '  background-size: 56% 100%, 100% 100%;',
@@ -224,8 +231,9 @@ window.__ModuleLoader__.load({
       /* ---- 等待审批: circular radial sin() opacity ripples expanding from the centre; fading side strokes ---- */
       sel('approval') + ' {',
       '  --dss-orange: var(--dsw-alias-state-warn-primary, #f59e0b);',
-      '  --dss-orange-line: color-mix(in srgb, var(--dss-orange) 58%, #fff);',
-      '  --dss-orange-fill: color-mix(in srgb, var(--dss-orange) 7%, transparent);',
+      '  --dss-accent: var(--dss-orange);',
+      '  --dss-orange-line: color-mix(in srgb, var(--dss-orange) 84%, #fff);',
+      '  --dss-orange-fill: color-mix(in srgb, var(--dss-orange) 9%, transparent);',
       '  background-image: ' + APPROVAL_RIPPLE + ', linear-gradient(90deg, var(--dss-orange-line) 0 1.5px, transparent 26px), linear-gradient(270deg, var(--dss-orange-line) 0 1.5px, transparent 26px), linear-gradient(var(--dss-orange-fill), var(--dss-orange-fill));',
       '  background-size: 100% 100%, 100% 100%, 100% 100%, 100% 100%;',
       '  background-position: center, left center, right center, center;',
@@ -237,10 +245,61 @@ window.__ModuleLoader__.load({
       /* ---- 完成任务: colourless card, constant pale-green outline ---- */
       sel('complete') + ' {',
       '  --dss-success: var(--dsw-alias-state-success-primary, #22c55e);',
-      '  --dss-success-line: color-mix(in srgb, var(--dss-success) 65%, #fff);',
+      '  --dss-accent: var(--dss-success);',
+      '  --dss-success-line: color-mix(in srgb, var(--dss-success) 86%, #fff);',
       '  box-shadow: 0 0 0 1.5px var(--dss-success-line), 0 0 14px -8px var(--dss-success);',
       '  background-image: none;',
       '  animation: none;',
+      '}',
+
+      /* ---- dark theme: brighter accents, outer halo, and a frosted inner edge glow ---- */
+      DARK_ANY + ' { --dss-glow: color-mix(in srgb, var(--dss-accent) 68%, transparent); }',
+      DARK_ROOT + ' ' + sel('model') + ' {',
+      '  --dss-model-line: color-mix(in srgb, var(--dss-blue) 78%, #fff);',
+      '  --dss-model-ripple: color-mix(in srgb, var(--dss-blue) 48%, transparent);',
+      '  --dss-model-tint: color-mix(in srgb, var(--dss-blue) 20%, transparent);',
+      '  box-shadow: 0 0 0 1.5px var(--dss-model-line), 0 0 5px var(--dss-glow), 0 0 20px var(--dss-glow), inset 0 0 16px var(--dss-glow);',
+      '}',
+      DARK_ROOT + ' ' + sel('file') + ' {',
+      '  --dss-file-line: color-mix(in srgb, var(--dss-green) 78%, #fff);',
+      '  --dss-file-ripple-a: color-mix(in srgb, var(--dss-green) 48%, transparent);',
+      '  --dss-file-ripple-b: color-mix(in srgb, var(--dss-green) 34%, transparent);',
+      '  --dss-file-tint: color-mix(in srgb, var(--dss-green) 20%, transparent);',
+      '  box-shadow: 0 0 0 1.5px var(--dss-file-line), 0 0 5px var(--dss-glow), 0 0 20px var(--dss-glow), inset 0 0 16px var(--dss-glow);',
+      '}',
+      DARK_ROOT + ' ' + sel('cua') + ' {',
+      '  --dss-orbit-color: color-mix(in srgb, var(--dss-purple) 76%, #fff);',
+      '  --dss-orbit-soft: color-mix(in srgb, var(--dss-purple) 44%, transparent);',
+      '  --dss-purple-tint: color-mix(in srgb, var(--dss-purple) 26%, transparent);',
+      '  box-shadow: 0 0 5px var(--dss-glow), 0 0 20px var(--dss-glow), inset 0 0 16px var(--dss-glow);',
+      '}',
+      DARK_ROOT + ' ' + sel('tool') + ' {',
+      '  --dss-orbit-color: color-mix(in srgb, var(--dss-magenta) 78%, #fff);',
+      '  --dss-orbit-soft: color-mix(in srgb, var(--dss-magenta) 44%, transparent);',
+      '  --dss-tool-ripple: color-mix(in srgb, var(--dss-magenta) 48%, transparent);',
+      '  --dss-tool-tint: color-mix(in srgb, var(--dss-magenta) 22%, transparent);',
+      '  box-shadow: 0 0 5px var(--dss-glow), 0 0 20px var(--dss-glow), inset 0 0 16px var(--dss-glow);',
+      '}',
+      DARK_ROOT + ' ' + sel('approval') + ' {',
+      '  --dss-orange: color-mix(in srgb, var(--dsw-alias-state-warn-primary, #f59e0b) 82%, #fff);',
+      '  --dss-orange-fill: color-mix(in srgb, var(--dss-orange) 11%, transparent);',
+      '  box-shadow: 0 0 5px var(--dss-glow), 0 0 20px var(--dss-glow), inset 0 0 16px var(--dss-glow);',
+      '}',
+      DARK_ROOT + ' ' + sel('complete') + ' {',
+      '  --dss-success-line: color-mix(in srgb, var(--dss-success) 80%, #fff);',
+      '  box-shadow: 0 0 0 1.5px var(--dss-success-line), 0 0 5px var(--dss-glow), 0 0 20px var(--dss-glow), inset 0 0 16px var(--dss-glow);',
+      '}',
+      DARK_GLASS + ' {',
+      '  content: "";',
+      '  position: absolute;',
+      '  inset: 0 calc(-1 * var(--dsh-sidebar-paint-inset, 3px));',
+      '  border-radius: var(--dsw-radius-md, 12px);',
+      '  pointer-events: none;',
+      '  z-index: -1;',
+      '  background: linear-gradient(180deg, rgba(255,255,255,.14) 0%, rgba(255,255,255,.03) 36%, rgba(255,255,255,0) 58%, rgba(255,255,255,.04) 100%);',
+      '  box-shadow: inset 0 0 0 1px rgba(255,255,255,.16), inset 0 0 18px var(--dss-glow);',
+      '  -webkit-backdrop-filter: blur(6px) saturate(1.45);',
+      '  backdrop-filter: blur(6px) saturate(1.45);',
       '}',
 
       '@media (prefers-reduced-motion: reduce) {',

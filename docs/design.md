@@ -9,6 +9,11 @@
 | 等待审批/互动 | 淡橙正圆径向透明度涟漪从中心向外；只保留左右边、向中间渐隐 | `radial-gradient(circle farthest-side at center, …)` 的 65 个 stop 以 `sin(var(--dss-ripple-phase) - k r)` 调制透明度，`@property --dss-ripple-phase` 让波峰向边缘传播；宽行 `farthest-side` 半径是半个容器宽，1.25 周期对应波长 `0.5W / 1.25 = 0.4W`（大于三分之一容器宽）；正圆超出行的部分由元素边缘裁切。左右线性渐变的 1.5px 实边在 26px 内淡到透明；无上下边或外阴影。 |
 | 完成任务 | 无色卡片，淡绿描边常亮 | 不铺背景图；只保留 `box-shadow` 的 1.5px 浅绿内/外边与轻微光晕。 |
 
+## 主题与光亮
+
+- **亮色主题**：使用更高饱和度的宿主状态色做描边/旋转高光，并提高透明度波纹与底色的色量；减少与白色混合的比例，避免灰蒙感。
+- **暗色主题**：使用明亮 accent；每行增加两层边缘光——行元素 `box-shadow` 向外的 5px/20px 光晕与向内的 16px 光晕；`::after` 覆盖整张卡片，以 `backdrop-filter: blur(6px) saturate(1.45)`、白色 1px 内缘高光与斜向白色渐变做“毛玻璃”式的向内膜。`::after` 在拖动排序时主动让位，避免覆盖宿主的 dropAfter 标记。
+
 ## 挂载方式
 
 1. Host：`ctx.sessionProjections.register()` 注册 `dshSessionStatusActivity`。状态为纯 JSON：`{active: [{id, name}]}`，只有 `tool/call`、`tool/result`、`tool/ptc-dispatch-start`、`tool/ptc-dispatch` 与回合边界改变引用。运行、审批等待、未读完成都由官方会话状态表决定。
