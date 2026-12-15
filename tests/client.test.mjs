@@ -163,6 +163,7 @@ test('styles cover each state and include motion primitives', () => {
   assert.match(CSS, /0\.18 \+ 0\.82 \* \(0\.5 \+ 0\.5 \* sin\(var\(--dss-ripple-phase\)/)
   assert.match(CSS, /data-ds-theme-source="dark"/)
   assert.match(CSS, /--dss-glow: color-mix\(in srgb, var\(--dss-accent\) 55%, transparent\)/)
+  assert.match(CSS, /text-shadow: 0 1px 2px rgba\(0, 0, 0, \.65\), 0 0 4px rgba\(0, 0, 0, \.35\)/)
   assert.match(CSS, /--dss-light-bloom: rgba\(255, 255, 255, \.22\)/)
   assert.match(CSS, /inset 0 0 0 9999px var\(--dss-light-bloom\)/)
   assert.match(CSS, /box-shadow: 0 0 0 1\.5px var\(--dss-orange-line\)/)
