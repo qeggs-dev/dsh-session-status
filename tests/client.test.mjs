@@ -25,8 +25,9 @@ function loadClient(extraGlobals = {}) {
 
 test('client module exposes the slot marker and pure test hooks', () => {
   const mod = loadClient()
-  assert.equal(mod.inject.length, 1)
+  assert.equal(mod.inject.length, 2)
   assert.equal(mod.inject[0], 'slots')
+  assert.equal(mod.inject[1], 'locale')
   assert.equal(mod.__test.SLOT, 'sidebar.session.row.trailing')
   assert.equal(mod.__test.ACTIVITY_KEY, 'dshSessionStatusActivity')
   assert.equal(typeof mod.apply, 'function')
@@ -65,9 +66,10 @@ test('derived state follows the required visual priority', () => {
   assert.equal(deriveSessionState({ running: true }, activity(['run_code', 'cua_run_code'])), 'cua')
   assert.equal(deriveSessionState({ running: true }, activity(['run_code'])), 'tool')
   assert.equal(deriveSessionState({ running: true }, null), 'model')
-  assert.equal(deriveSessionState({ running: false, completionUnread: true, completionFailed: false }, activity([])), 'complete')
-  assert.equal(deriveSessionState({ running: false, completionUnread: true, completionFailed: true }, activity([])), null)
-  assert.equal(deriveSessionState({ running: false }, activity([], 'completed')), 'complete')
+  assert.equal(deriveSessionState({ running: false, completionUnread: true, completionFailed: false }, activity([], 'completed')), 'complete')
+  assert.equal(deriveSessionState({ running: false, completionUnread: true, completionFailed: false }, activity([], 'aborted')), null)
+  assert.equal(deriveSessionState({ running: false, completionUnread: true, completionFailed: false }, activity([], 'max-tokens')), null)
+  assert.equal(deriveSessionState({ running: false, completionUnread: true, completionFailed: false }, activity([])), null)
   assert.equal(deriveSessionState({ running: false }, activity([], 'error')), null)
   assert.equal(deriveSessionState(undefined, undefined), null)
   assert.equal(deriveSessionState({ running: false, pendingInteraction: { kind: 'question' } }, null), 'approval')
@@ -81,11 +83,14 @@ test('StatusMarker reads both root hooks and emits the marker attribute', () => 
     sessionId: 's1',
     useSessionStatus: selector => selector(statusMap),
     useSessions: selector => selector(list),
+    t: key => ({ stateFile: '文件操作中' }[key] ?? key),
   }
   const node = StatusMarker(props)
   assert.equal(node.type, 'span')
   assert.equal(node.props[MARKER_ATTR], 'file')
-  assert.equal(node.props['aria-hidden'], 'true')
+  assert.equal(node.props['aria-hidden'], undefined)
+  assert.equal(node.children[0], '文件操作中')
+  assert.equal(node.props.style.position, 'absolute')
 
   const idleProps = {
     sessionId: 's2',
@@ -104,9 +109,14 @@ test('styles cover each state and include motion primitives', () => {
   for (const animation of ['dss-model-flow', 'dss-file-oscillate', 'dss-tool-wave', 'dss-approval-ripple', 'dss-orbit-spin']) {
     assert.match(CSS, new RegExp('@keyframes ' + animation))
   }
+  assert.match(CSS, /background-origin: border-box/)
   assert.match(CSS, /@property --dss-orbit-angle/)
   assert.match(CSS, /mask-composite: exclude/)
   assert.match(CSS, /prefers-reduced-motion/)
+  assert.doesNotMatch(CSS, /data:image\/svg\+xml/, 'the middle is a translucent gradient ripple, not wavy line texture')
+  const reduced = CSS.slice(CSS.indexOf('@media (prefers-reduced-motion'))
+  assert.ok(reduced.includes(':has([data-dsh-session-anim="cua"])::before'), 'reduced motion stops the CUA edge rotation')
+  assert.ok(reduced.includes(':has([data-dsh-session-anim="tool"])::before'), 'reduced motion stops the tool edge rotation')
 })
 
 test('apply installs styles once and registers a trailing-slot marker', () => {
@@ -114,9 +124,11 @@ test('apply installs styles once and registers a trailing-slot marker', () => {
   const mod = loadClient({ document: doc })
   {
     const effects = []
+    const locales = []
     let injected
     const ctx = {
       effect(fn) { effects.push(fn()) },
+      locale: { register(ns, dictionary) { locales.push({ ns, dictionary }); return () => {} } },
       slots: {
         inject(name, fn) { injected = name; fn() },
         register(options, component) { injected = { options, component } },
@@ -124,11 +136,15 @@ test('apply installs styles once and registers a trailing-slot marker', () => {
     }
     mod.apply(ctx)
     assert.equal(doc.byId[mod.__test.STYLE_ID].textContent, mod.__test.CSS)
+    assert.equal(locales.length, 1)
+    assert.equal(locales[0].ns, mod.__test.NS)
+    assert.equal(locales[0].dictionary.zh.stateFile, '正在操作文件')
     assert.equal(injected.options.name, 'sidebar.session.row.trailing')
     assert.equal(injected.options.id, 'dsh-session-status')
+    assert.equal(injected.options.locale, mod.__test.NS)
     assert.equal(injected.component, mod.__test.StatusMarker)
-    assert.equal(typeof effects[0], 'function')
-    effects[0]()
+    for (const disposer of effects) assert.equal(typeof disposer, 'function')
+    for (const disposer of effects) disposer()
     assert.equal(doc.byId[mod.__test.STYLE_ID], undefined)
   }
 })

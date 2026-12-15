@@ -14,7 +14,7 @@ description: Install and verify the dsh-session-status DSH Web plugin that anima
 
 ## Verify
 
-1. In the sidebar, a running session row should show pale-blue waves flowing left to right while the model is outputting, pale-green opposing waves for file tools, a pale-purple card with a rotating edge for CUA, a pale-magenta wave with a rotating edge for other tools, an orange centre ripple with fading side strokes while an interaction is pending, and a colourless pale-green outlined card after a completed turn.
+1. In the sidebar, a running session row should show translucent pale-blue gradient ripple flowing left to right while the model is outputting, pale-green translucent ripples oscillating back and forth for file tools, a pale-purple card with a rotating edge for CUA, a pale-magenta translucent ripple with a rotating edge for other tools, an orange centre ripple with fading side strokes while an interaction is pending, and a colourless pale-green outlined card after a completed turn.
 2. Check that idle/blank rows and archived rows have no new decoration and that title/time/click work normally.
 3. Toggle light/dark appearance and confirm legibility.
 4. Remove the plugin with `plugin_manager` (`remove_bundle`) and confirm no markers or styles remain.

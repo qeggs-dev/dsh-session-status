@@ -1,7 +1,7 @@
 /**
  * @local/dsh-session-status — Client half.
  *
- * Adds one zero-size marker to the official sidebar.session.row.trailing slot
+ * Adds one visually hidden, no-layout marker to the official sidebar.session.row.trailing slot
  * for every non-blank Session row. The marker state comes from the root
  * useSessionStatus hook (running / pending interaction) and the Session
  * summary projection dshSessionStatusActivity (live tool names / last turn
@@ -22,6 +22,23 @@ window.__ModuleLoader__.load({
     const ACTIVITY_KEY = 'dshSessionStatusActivity'
     const SLOT = 'sidebar.session.row.trailing'
     const SLOT_ID = 'dsh-session-status'
+    const NS = 'dsh-session-status'
+
+    const STATE_LABEL_KEYS = {
+      model: 'stateModel', file: 'stateFile', cua: 'stateCua',
+      tool: 'stateTool', approval: 'stateApproval', complete: 'stateComplete',
+    }
+    const STATE_LABELS = {
+      zh: {
+        stateModel: '模型输出中', stateFile: '正在操作文件', stateCua: '正在操作电脑',
+        stateTool: '正在调用工具', stateApproval: '等待审批或互动', stateComplete: '任务已完成',
+      },
+      en: {
+        stateModel: 'Model is generating a response', stateFile: 'File operation in progress',
+        stateCua: 'Computer use in progress', stateTool: 'Tool call in progress',
+        stateApproval: 'Waiting for approval or interaction', stateComplete: 'Task completed',
+      },
+    }
 
     /* File-tool names are drawn from the shipped fs/fs-search packages and the
        PTC SDK names used in Desktop. Prefix rules catch MCP-prefixed variants. */
@@ -76,21 +93,9 @@ window.__ModuleLoader__.load({
         return classifyActiveTools(activity && activity.active) || 'model'
       }
       if (activity && activity.outcome === 'completed') return 'complete'
-      if (status && status.completionUnread === true && status.completionFailed !== true) return 'complete'
       return null
     }
 
-    const BLUE_WAVE_SVG = "<svg xmlns='http://www.w3.org/2000/svg' width='28' height='10' viewBox='0 0 28 10'><path d='M0 5C4 0 10 0 14 5S24 10 28 5' fill='none' stroke='#70aeff' stroke-opacity='.68' stroke-width='1.2'/></svg>"
-    const GREEN_WAVE_SVG = "<svg xmlns='http://www.w3.org/2000/svg' width='28' height='10' viewBox='0 0 28 10'><path d='M0 5C4 0 10 0 14 5S24 10 28 5' fill='none' stroke='#54c985' stroke-opacity='.68' stroke-width='1.2'/></svg>"
-    const MAGENTA_WAVE_SVG = "<svg xmlns='http://www.w3.org/2000/svg' width='30' height='10' viewBox='0 0 30 10'><path d='M0 5C4 0 11 0 15 5S26 10 30 5' fill='none' stroke='#d868bc' stroke-opacity='.62' stroke-width='1.2'/></svg>"
-
-    function svgUri(svg) {
-      return 'url("data:image/svg+xml,' + encodeURIComponent(svg) + '")'
-    }
-
-    const BLUE_WAVE_URI = svgUri(BLUE_WAVE_SVG)
-    const GREEN_WAVE_URI = svgUri(GREEN_WAVE_SVG)
-    const MAGENTA_WAVE_URI = svgUri(MAGENTA_WAVE_SVG)
 
     const ROW = '[data-row-key^="session:"]:not([class*="archived"])'
     const MARKER = '[' + MARKER_ATTR + ']'
@@ -106,39 +111,43 @@ window.__ModuleLoader__.load({
     const CSS = [
       '/* dsh-session-status: host row animations */',
       '@property --dss-orbit-angle { syntax: "<angle>"; inherits: false; initial-value: 0deg; }',
-      '[' + MARKER_ATTR + '] { display: none !important; }',
-      ANY + ' { background-clip: border-box; }',
+      ANY + ' { background-clip: border-box; background-origin: border-box; }',
 
-      /* ---- 模型输出中: pale-blue waves flowing left to right + colour + constant outline ---- */
+      /* ---- 模型输出中: a translucent pale-blue ripple flowing left to right + colour + constant outline ---- */
       sel('model') + ' {',
       '  --dss-blue: var(--dsw-alias-state-business-primary, #4b83e8);',
       '  --dss-model-line: color-mix(in srgb, var(--dss-blue) 68%, #fff);',
+      '  --dss-model-ripple: color-mix(in srgb, var(--dss-blue) 32%, transparent);',
+      '  --dss-model-tint: color-mix(in srgb, var(--dss-blue) 14%, transparent);',
       '  box-shadow: 0 0 0 1.5px var(--dss-model-line), 0 0 16px -8px var(--dss-blue);',
-      '  background-image: linear-gradient(90deg, color-mix(in srgb, var(--dss-blue) 16%, transparent), color-mix(in srgb, var(--dss-blue) 5%, transparent) 72%, transparent), ' + BLUE_WAVE_URI + ', ' + BLUE_WAVE_URI + ';',
-      '  background-size: 100% 100%, 28px 10px, 28px 10px;',
-      '  background-repeat: no-repeat, repeat-x, repeat-x;',
-      '  background-position: 0 0, 0 2px, 14px 14px;',
-      '  animation: dss-model-flow 2.9s linear infinite;',
+      '  background-image: linear-gradient(90deg, transparent 0%, var(--dss-model-ripple) 50%, transparent 100%), linear-gradient(var(--dss-model-tint), var(--dss-model-tint));',
+      '  background-size: 58% 100%, 100% 100%;',
+      '  background-repeat: no-repeat, no-repeat;',
+      '  background-position: 0% 0, 0 0;',
+      '  animation: dss-model-flow 2.8s linear infinite;',
       '}',
       '@keyframes dss-model-flow {',
-      '  from { background-position: 0 0, 0 2px, 14px 14px; }',
-      '  to { background-position: 0 0, 28px 2px, 42px 14px; }',
+      '  from { background-position: 0% 0, 0 0; }',
+      '  to { background-position: 100% 0, 0 0; }',
       '}',
 
-      /* ---- 文件操作: two pale-green waves oscillating in opposite directions + constant outline ---- */
+      /* ---- 文件操作: two translucent green ripples oscillating in opposite directions + constant outline ---- */
       sel('file') + ' {',
       '  --dss-green: var(--dsw-alias-state-success-primary, #22c55e);',
       '  --dss-file-line: color-mix(in srgb, var(--dss-green) 64%, #fff);',
+      '  --dss-file-ripple-a: color-mix(in srgb, var(--dss-green) 32%, transparent);',
+      '  --dss-file-ripple-b: color-mix(in srgb, var(--dss-green) 22%, transparent);',
+      '  --dss-file-tint: color-mix(in srgb, var(--dss-green) 14%, transparent);',
       '  box-shadow: 0 0 0 1.5px var(--dss-file-line), 0 0 16px -8px var(--dss-green);',
-      '  background-image: linear-gradient(90deg, color-mix(in srgb, var(--dss-green) 17%, transparent), color-mix(in srgb, var(--dss-green) 5%, transparent) 72%, transparent), ' + GREEN_WAVE_URI + ', ' + GREEN_WAVE_URI + ';',
-      '  background-size: 100% 100%, 28px 10px, 28px 10px;',
-      '  background-repeat: no-repeat, repeat-x, repeat-x;',
-      '  background-position: 0 0, 0 2px, 0 14px;',
-      '  animation: dss-file-oscillate 2.8s ease-in-out infinite;',
+      '  background-image: linear-gradient(90deg, transparent 0%, var(--dss-file-ripple-a) 50%, transparent 100%), linear-gradient(90deg, transparent 0%, var(--dss-file-ripple-b) 50%, transparent 100%), linear-gradient(var(--dss-file-tint), var(--dss-file-tint));',
+      '  background-size: 54% 100%, 54% 100%, 100% 100%;',
+      '  background-repeat: no-repeat, no-repeat, no-repeat;',
+      '  background-position: 0% 0, 100% 0, 0 0;',
+      '  animation: dss-file-oscillate 3.2s ease-in-out infinite;',
       '}',
       '@keyframes dss-file-oscillate {',
-      '  0%, 100% { background-position: 0 0, 0 2px, 0 14px; }',
-      '  50% { background-position: 0 0, 14px 2px, -14px 14px; }',
+      '  0%, 100% { background-position: 0% 0, 100% 0, 0 0; }',
+      '  50% { background-position: 100% 0, 0% 0, 0 0; }',
       '}',
 
       /* ---- CUA: pale-purple tinted card, outline highlight orbiting its edge ---- */
@@ -147,8 +156,9 @@ window.__ModuleLoader__.load({
       '  --dss-orbit-color: color-mix(in srgb, var(--dss-purple) 70%, #fff);',
       '  --dss-orbit-soft: color-mix(in srgb, var(--dss-purple) 30%, transparent);',
       '  --dss-orbit-duration: 3.8s;',
+      '  --dss-purple-tint: color-mix(in srgb, var(--dss-purple) 18%, transparent);',
       '  position: relative;',
-      '  background-image: linear-gradient(135deg, color-mix(in srgb, var(--dss-purple) 22%, transparent), color-mix(in srgb, var(--dss-purple) 8%, transparent) 58%, transparent);',
+      '  background-image: linear-gradient(var(--dss-purple-tint), var(--dss-purple-tint));',
       '  background-size: 100% 100%;',
       '  background-repeat: no-repeat;',
       '}',
@@ -159,16 +169,18 @@ window.__ModuleLoader__.load({
       '  --dss-orbit-color: color-mix(in srgb, var(--dss-magenta) 70%, #fff);',
       '  --dss-orbit-soft: color-mix(in srgb, var(--dss-magenta) 30%, transparent);',
       '  --dss-orbit-duration: 2.8s;',
+      '  --dss-tool-ripple: color-mix(in srgb, var(--dss-magenta) 30%, transparent);',
+      '  --dss-tool-tint: color-mix(in srgb, var(--dss-magenta) 15%, transparent);',
       '  position: relative;',
-      '  background-image: linear-gradient(90deg, color-mix(in srgb, var(--dss-magenta) 18%, transparent), color-mix(in srgb, var(--dss-magenta) 5%, transparent) 70%, transparent), ' + MAGENTA_WAVE_URI + ';',
-      '  background-size: 100% 100%, 30px 10px;',
-      '  background-repeat: no-repeat, repeat-x;',
-      '  background-position: 0 0, 0 14px;',
-      '  animation: dss-tool-wave 2s linear infinite;',
+      '  background-image: linear-gradient(90deg, transparent 0%, var(--dss-tool-ripple) 50%, transparent 100%), linear-gradient(var(--dss-tool-tint), var(--dss-tool-tint));',
+      '  background-size: 56% 100%, 100% 100%;',
+      '  background-repeat: no-repeat, no-repeat;',
+      '  background-position: 0% 0, 0 0;',
+      '  animation: dss-tool-wave 1.9s linear infinite;',
       '}',
       '@keyframes dss-tool-wave {',
-      '  from { background-position: 0 0, 0 14px; }',
-      '  to { background-position: 0 0, 30px 14px; }',
+      '  from { background-position: 0% 0, 0 0; }',
+      '  to { background-position: 100% 0, 0 0; }',
       '}',
 
       RING + ' {',
@@ -194,8 +206,8 @@ window.__ModuleLoader__.load({
       '  --dss-orange-line: color-mix(in srgb, var(--dss-orange) 58%, #fff);',
       '  --dss-orange-ripple: color-mix(in srgb, var(--dss-orange) 40%, transparent);',
       '  --dss-orange-tint: color-mix(in srgb, var(--dss-orange) 15%, transparent);',
-      '  --dss-orange-soft: color-mix(in srgb, var(--dss-orange) 6%, transparent);',
-      '  background-image: radial-gradient(ellipse at center, transparent 38%, var(--dss-orange-ripple) 45% 50%, transparent 57%), radial-gradient(ellipse at center, var(--dss-orange-tint) 0 12%, transparent 30%), linear-gradient(90deg, var(--dss-orange-line) 0 1.5px, transparent 26px), linear-gradient(270deg, var(--dss-orange-line) 0 1.5px, transparent 26px), linear-gradient(90deg, var(--dss-orange-soft), transparent 75%);',
+      '  --dss-orange-soft: color-mix(in srgb, var(--dss-orange) 7%, transparent);',
+      '  background-image: radial-gradient(ellipse at center, transparent 38%, var(--dss-orange-ripple) 45% 50%, transparent 57%), radial-gradient(ellipse at center, var(--dss-orange-tint) 0 12%, transparent 30%), linear-gradient(90deg, var(--dss-orange-line) 0 1.5px, transparent 26px), linear-gradient(270deg, var(--dss-orange-line) 0 1.5px, transparent 26px), linear-gradient(var(--dss-orange-soft), var(--dss-orange-soft));',
       '  background-size: 0% 100%, 0% 100%, 100% 100%, 100% 100%, 100% 100%;',
       '  background-position: center, center, left center, right center, left center;',
       '  background-repeat: no-repeat;',
@@ -217,7 +229,7 @@ window.__ModuleLoader__.load({
 
       '@media (prefers-reduced-motion: reduce) {',
       '  ' + ANY + ' { animation: none !important; }',
-      '  ' + RING.replaceAll('::before', '') + '::before { animation: none !important; }',
+      '  ' + RING + ' { animation: none !important; }',
       '  ' + sel('approval') + ' { background-size: 140% 100%, 140% 100%, 100% 100%, 100% 100%, 100% 100% !important; }',
       '}',
     ].join('\n')
@@ -230,11 +242,20 @@ window.__ModuleLoader__.load({
       const activity = useSessions(state => state.byId[sessionId]?.projectionValues?.[ACTIVITY_KEY])
       const state = deriveSessionState(status, activity)
       if (state === null) return null
+      const key = STATE_LABEL_KEYS[state]
+      const translated = typeof props.t === 'function' ? props.t(key) : undefined
+      const label = typeof translated === 'string' && translated.length > 0 && translated !== key
+        ? translated
+        : STATE_LABELS.en[key]
       return h('span', {
         className: 'dsh-session-status-anchor',
         [MARKER_ATTR]: state,
-        'aria-hidden': 'true',
-      })
+        style: {
+          position: 'absolute', width: '1px', height: '1px', padding: 0, margin: '-1px',
+          overflow: 'hidden', clip: 'rect(0 0 0 0)', clipPath: 'inset(50%)',
+          whiteSpace: 'nowrap', border: 0,
+        },
+      }, label)
     }
 
     function installStyles(doc) {
@@ -251,13 +272,15 @@ window.__ModuleLoader__.load({
     }
 
     return {
-      inject: ['slots'],
+      inject: ['slots', 'locale'],
       apply(ctx) {
+        ctx.effect(() => ctx.locale.register(NS, STATE_LABELS), 'dsh-session-status: locale')
         ctx.effect(() => installStyles(document), 'dsh-session-status: styles')
         ctx.slots.inject(SLOT, () => ctx.slots.register({
           name: SLOT,
           id: SLOT_ID,
           order: 400,
+          locale: NS,
         }, StatusMarker))
       },
       __test: {
@@ -266,6 +289,8 @@ window.__ModuleLoader__.load({
         ACTIVITY_KEY,
         SLOT,
         SLOT_ID,
+        NS,
+        STATE_LABELS,
         CSS,
         classifyTool,
         classifyActiveTools,
