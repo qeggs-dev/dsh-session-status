@@ -24,6 +24,10 @@
 - 活跃工具来自本插件注册的 `dshSessionStatusActivity` 会话投影；它随会话列表 summary 一起下发，因此未打开的运行中会话也能看到正确的工具颜色。
 - 新回合、工具结束、已读标记或会话归档变化时，行样式随即更新。
 
+## 子代理列表
+
+打开会话面板的「子智能体」section 时，每个子代理活动行也会按该子会话的实时状态显示同样的十态颜色、透明波纹和旋转/常亮描边。它读取官方的子会话 `running`、`pendingInteraction`、`completionUnread` / `completionFailed` 与本插件的 `dshSessionStatusActivity` 投影，所以子代理运行工具、等待批准或完成时都会实时变化；展开到子代理的嵌套层也适用。只有宿主原有的状态图标、文字、跳转、侧栏打开和停止按钮保持不变。
+
 ## 对会话列表的影响
 
 插件只在官方 `sidebar.session.row.trailing` 插槽中放一个视觉隐藏、无布局尺寸的状态 marker（`aria-hidden`），并用 `:has()` 给宿主行加背景图、阴影或伪元素描边。细分状态本地化后通过 ref/effect 写入持久行元素的 `aria-description`，因此宿主在聚焦时隐藏 `.rowResting` 也不会丢掉读屏状态。它不更改标题、时间、状态点、菜单或点击行为。归档行不添加装饰。

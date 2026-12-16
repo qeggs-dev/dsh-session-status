@@ -32,9 +32,7 @@ function loadClient(extraGlobals = {}) {
 
 test('client module exposes the slot marker and pure test hooks', () => {
   const mod = loadClient()
-  assert.equal(mod.inject.length, 2)
-  assert.equal(mod.inject[0], 'slots')
-  assert.equal(mod.inject[1], 'locale')
+  assert.deepEqual(Array.from(mod.inject), ['slots', 'locale', 'sessions', 'uiSession', 'uiSession.sessionStatus'])
   assert.equal(mod.__test.SLOT, 'sidebar.session.row.trailing')
   assert.equal(mod.__test.HOVER_SLOT, 'sidebar.session.row.hover')
   assert.equal(typeof mod.__test.StatusHover, 'function')
@@ -261,6 +259,57 @@ test('hover description priority: review text > file target > tool name > defaul
   assert.equal(hoverDescription('approval', [], props), STATE_LABELS.zh.stateApprovalDescription)
   assert.equal(hoverDescription('error', [], props), STATE_LABELS.zh.stateErrorDescription)
   assert.equal(hoverDescription('complete', [], props), STATE_LABELS.zh.stateCompleteDescription)
+})
+
+test('subagent activity list gets the same live session colours', () => {
+  const mod = loadClient()
+  const { CSS, syncSubagentActivityRows, installSubagentActivityRowSync, ACTIVITY_KEY, MARKER_ATTR, SUBAGENT_ACTIVITY_SECTION } = mod.__test
+  assert.match(CSS, /data-session-panel-activities="subagents"/)
+  assert.ok(CSS.includes('[data-activity-row][data-dsh-session-anim="model"]'))
+  assert.ok(CSS.includes('[data-activity-row][data-dsh-session-anim="subagent"]::before'), 'subagent activity rows get the animated ring too')
+  assert.match(CSS, /data-activity-row\]\[data-dsh-session-anim="approval"\]/)
+
+  const row = (id) => {
+    const attrs = { 'data-activity-row': id }
+    return {
+      getAttribute(k) { return Object.prototype.hasOwnProperty.call(attrs, k) ? attrs[k] : null },
+      setAttribute(k, v) { attrs[k] = String(v) },
+      removeAttribute(k) { delete attrs[k] },
+    }
+  }
+  const rows = [row('child-file'), row('child-model'), row('child-idle')]
+  const doc = { querySelectorAll() { return rows }, body: {}, documentElement: {} }
+  let statuses = new Map([
+    ['child-file', { running: true }],
+    ['child-model', { running: false, completionUnread: true, completionFailed: false }],
+  ])
+  let list = { byId: {
+    'child-file': { projectionValues: { [ACTIVITY_KEY]: { active: [{ id: 'c1', name: 'read' }] } } },
+  } }
+  assert.equal(syncSubagentActivityRows(doc, statuses, list), 2)
+  assert.equal(rows[0].getAttribute(MARKER_ATTR), 'file')
+  assert.equal(rows[1].getAttribute(MARKER_ATTR), 'complete')
+  assert.equal(rows[2].getAttribute(MARKER_ATTR), null)
+
+  statuses = new Map([['child-file', { running: false, completionUnread: true, completionFailed: true }], ['child-model', { running: true }]])
+  assert.equal(syncSubagentActivityRows(doc, statuses, list), 2)
+  assert.equal(rows[0].getAttribute(MARKER_ATTR), 'error')
+  assert.equal(rows[1].getAttribute(MARKER_ATTR), 'model')
+
+  const listeners = new Set()
+  const listStore = { getSnapshot: () => list, subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn) } }
+  const statusStore = { getSnapshot: () => statuses, subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn) } }
+  const ctx = { sessions: { list: listStore }, uiSession: { sessionStatus: statusStore } }
+  const dispose = installSubagentActivityRowSync(ctx, doc)
+  assert.equal(rows[0].getAttribute(MARKER_ATTR), 'error')
+  statuses = new Map([['child-file', { running: true }], ['child-model', { running: true }]])
+  list = { byId: {} }
+  for (const fn of listeners) fn()
+  assert.equal(rows[0].getAttribute(MARKER_ATTR), 'model')
+  assert.equal(rows[1].getAttribute(MARKER_ATTR), 'model')
+  dispose()
+  assert.equal(rows[0].getAttribute(MARKER_ATTR), null)
+  assert.equal(listeners.size, 0)
 })
 
 test('apply installs styles once and registers both row slots', () => {

@@ -23,6 +23,12 @@
 1. Host：`ctx.sessionProjections.register()` 注册 `dshSessionStatusActivity`。状态为纯 JSON：`{active: [{id, name, description?, target?, background?}]}`，只有 `tool/call`、`tool/result`、`tool/ptc-dispatch-start`、`tool/ptc-dispatch` 与回合边界改变引用。运行、审批等待、未读完成都由官方会话状态表决定。
 2. Client：`ctx.slots.inject('sidebar.session.row.trailing', ...)` 注册 marker；同一包还把 `StatusHover` 注册到宿主 `sidebar.session.row.hover` 插槽，在 DSH 原生 HoverCard 的 `hoverContent` 中加入“状态类型名称 + 模型编写的描述”块。`StatusHover` 与 marker 一样调用 `useSessionStatus` / `useSessions` 的实时 selector，因此 hover 卡片保持打开时，状态或活跃工具一变就会重渲染，不需要等下一次打开。没有状态时它返回 `null`，原悬浮窗保持不变。
 3. 样式由插件 `ctx.effect` 注入一个 `<style>`；卸载时移除。旋转环用宿主行元素的 `::before`，拖动排序时（`dropBefore`/`dropAfter`）主动让出伪元素，不覆盖宿主的拖放标记。
+
+## 子代理活动列表
+
+- 宿主 Session panel 的「子智能体」section 把每个子会话画成 `[data-session-panel-activities="subagents"] [data-activity-row="<childSessionId>"]`。插件不替换宿主组件，而是用 `ctx.sessions.list` 与 `ctx.uiSession.sessionStatus` 两个已注入的 store：订阅变化并读取 `deriveSessionState`，把相同状态写到该活动行自己的 `data-dsh-session-anim` 上；`MutationObserver` 负责展开列表、切换会话后新出现的行。
+- 所有状态块的选择器都以 `:is(...)` 同时匹配侧栏行（`:has(marker)`）和子代理活动行（行自身的 marker）；CUA/工具/子代理/命令/PTC 的旋转描边选择器也同时作用于子代理列表。其余状态样式保持完全同一套。
+- 只给 `data-activity-row` 加背景/描边；宿主自己的状态图标、标题、时间、跳转、侧栏打开、停止按钮与语义不变。插件卸载时取消两个订阅、断开 observer 并移除它写过的状态属性。
 4. 中间不绘制三角网格、扫光、正弦线或其它纹理：只保留由透明度渐变构成的波纹（审批为从中心扩散的透明涟漪），连同铺满到行边缘的底色（`background-clip/origin: border-box`）与描边。
 5. `prefers-reduced-motion: reduce` 时停止所有动画（含 CUA/工具的 `::before` 旋转描边），保留静态可辨认的透明波纹、颜色与边缘。
 

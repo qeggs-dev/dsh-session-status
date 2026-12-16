@@ -172,17 +172,18 @@ window.__ModuleLoader__.load({
 
     const ROW = '[data-row-key^="session:"]:not([class*="archived"])'
     const MARKER = '[' + MARKER_ATTR + ']'
+    const SUBAGENT_ACTIVITY_SECTION = '[data-session-panel-activities="subagents"]'
+    const SUBAGENT_ACTIVITY_ROW = SUBAGENT_ACTIVITY_SECTION + ' [data-activity-row][' + MARKER_ATTR + ']'
 
     function sel(state) {
-      return ROW + ':has([' + MARKER_ATTR + '="' + state + '"])'
+      return ':is(' + ROW + ':has([' + MARKER_ATTR + '="' + state + '"]), '
+        + SUBAGENT_ACTIVITY_SECTION + ' [data-activity-row][' + MARKER_ATTR + '="' + state + '"])'
     }
 
-    const ANY = ROW + ':has(' + MARKER + ')'
-    const RING = ROW + ':not([class*="dropBefore"]):not([class*="dropAfter"]):has([' + MARKER_ATTR + '="cua"])::before, '
-      + ROW + ':not([class*="dropBefore"]):not([class*="dropAfter"]):has([' + MARKER_ATTR + '="tool"])::before, '
-      + ROW + ':not([class*="dropBefore"]):not([class*="dropAfter"]):has([' + MARKER_ATTR + '="subagent"])::before, '
-      + ROW + ':not([class*="dropBefore"]):not([class*="dropAfter"]):has([' + MARKER_ATTR + '="command"])::before, '
-      + ROW + ':not([class*="dropBefore"]):not([class*="dropAfter"]):has([' + MARKER_ATTR + '="ptc"])::before'
+    const ANY = ':is(' + ROW + ':has(' + MARKER + '), ' + SUBAGENT_ACTIVITY_ROW + ')'
+    const RING = ['cua', 'tool', 'subagent', 'command', 'ptc'].map(state =>
+      ROW + ':not([class*="dropBefore"]):not([class*="dropAfter"]):has([' + MARKER_ATTR + '="' + state + '"])::before, '
+      + SUBAGENT_ACTIVITY_SECTION + ' [data-activity-row][' + MARKER_ATTR + '="' + state + '"]::before').join(', ')
     const DARK_ROOT = ':root:where([data-ds-theme-source="dark"], [data-theme="dark"], [style*="color-scheme: dark"])'
     const DARK_ANY = DARK_ROOT + ' ' + ANY
 
@@ -590,6 +591,60 @@ DARK_ROOT + ' ' + sel('subagent') + ' {',
       )
     }
 
+    function stateFromSnapshots(statuses, sessionList, sessionId) {
+      const status = statuses && typeof statuses.get === 'function' ? statuses.get(sessionId) : undefined
+      const summary = sessionList && sessionList.byId ? sessionList.byId[sessionId] : undefined
+      const activity = summary && summary.projectionValues ? summary.projectionValues[ACTIVITY_KEY] : undefined
+      return deriveSessionState(status, activity)
+    }
+
+    /** Mirror live Session status/colour state onto the official Session-panel Subagents activity rows. */
+    function syncSubagentActivityRows(doc, statuses, sessionList) {
+      if (!doc || typeof doc.querySelectorAll !== 'function') return 0
+      const rows = Array.from(doc.querySelectorAll(SUBAGENT_ACTIVITY_SECTION + ' [data-activity-row]'))
+      let decorated = 0
+      for (const row of rows) {
+        const id = typeof row.getAttribute === 'function' ? row.getAttribute('data-activity-row') : null
+        const state = typeof id === 'string' && id.length > 0 ? stateFromSnapshots(statuses, sessionList, id) : null
+        if (state === null) {
+          if (typeof row.removeAttribute === 'function' && row.getAttribute(MARKER_ATTR) !== null) row.removeAttribute(MARKER_ATTR)
+          continue
+        }
+        if (row.getAttribute(MARKER_ATTR) !== state) row.setAttribute(MARKER_ATTR, state)
+        decorated += 1
+      }
+      return decorated
+    }
+
+    /** Keep subagent list rows in sync with both the live status table and the session-list projection. */
+    function installSubagentActivityRowSync(ctx, doc) {
+      const listStore = ctx && ctx.sessions && ctx.sessions.list
+      const statusStore = ctx && ctx.uiSession && ctx.uiSession.sessionStatus
+      if (!listStore || typeof listStore.getSnapshot !== 'function' || typeof listStore.subscribe !== 'function'
+        || !statusStore || typeof statusStore.getSnapshot !== 'function' || typeof statusStore.subscribe !== 'function') return () => {}
+      let stopped = false
+      const sync = () => {
+        if (!stopped) syncSubagentActivityRows(doc, statusStore.getSnapshot(), listStore.getSnapshot())
+      }
+      let observer = null
+      if (typeof MutationObserver === 'function' && doc && (doc.body || doc.documentElement)) {
+        observer = new MutationObserver(sync)
+        observer.observe(doc.body || doc.documentElement, { childList: true, subtree: true })
+      }
+      const offList = listStore.subscribe(sync)
+      const offStatus = statusStore.subscribe(sync)
+      sync()
+      return () => {
+        stopped = true
+        if (observer !== null) observer.disconnect()
+        if (typeof offList === 'function') offList()
+        if (typeof offStatus === 'function') offStatus()
+        if (doc && typeof doc.querySelectorAll === 'function') {
+          for (const row of Array.from(doc.querySelectorAll('[' + MARKER_ATTR + '][data-activity-row]'))) row.removeAttribute(MARKER_ATTR)
+        }
+      }
+    }
+
     function installStyles(doc) {
       let style = doc.getElementById(STYLE_ID)
       if (style === null || style === undefined) {
@@ -604,10 +659,11 @@ DARK_ROOT + ' ' + sel('subagent') + ' {',
     }
 
     return {
-      inject: ['slots', 'locale'],
+      inject: ['slots', 'locale', 'sessions', 'uiSession', 'uiSession.sessionStatus'],
       apply(ctx) {
         ctx.effect(() => ctx.locale.register(NS, STATE_LABELS), 'dsh-session-status: locale')
         ctx.effect(() => installStyles(document), 'dsh-session-status: styles')
+        ctx.effect(() => installSubagentActivityRowSync(ctx, document), 'dsh-session-status: subagent activity rows')
         ctx.slots.inject(SLOT, () => ctx.slots.register({
           name: SLOT,
           id: SLOT_ID,
@@ -629,6 +685,8 @@ DARK_ROOT + ' ' + sel('subagent') + ' {',
         SLOT_ID,
         HOVER_SLOT,
         HOVER_SLOT_ID,
+        SUBAGENT_ACTIVITY_SECTION,
+        SUBAGENT_ACTIVITY_ROW,
         NS,
         STATE_DESCRIPTION_KEYS,
         STATE_LABELS,
@@ -641,6 +699,9 @@ DARK_ROOT + ' ' + sel('subagent') + ' {',
         deriveSessionState,
         activeToolForState,
         hoverDescription,
+        stateFromSnapshots,
+        syncSubagentActivityRows,
+        installSubagentActivityRowSync,
         StatusMarker,
         StatusHover,
         installStyles,
