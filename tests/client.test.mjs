@@ -50,7 +50,7 @@ test('classification recognises CUA, file, subagent, command and generic tools',
     assert.equal(classifyTool(name), 'file', name)
   }
   for (const name of ['subagent', 'subagent_fork']) assert.equal(classifyTool(name), 'subagent', name)
-  for (const name of ['bash', 'pwsh', 'powershell', 'sh', 'zsh', 'cmd', 'exec_command', 'run_command', 'terminal_send']) {
+  for (const name of ['bash', 'pwsh', 'powershell', 'sh', 'zsh', 'cmd', 'exec_command', 'run_command', 'terminal_send', 'job_output']) {
     assert.equal(classifyTool(name), 'command', name)
   }
   for (const name of ['run_code', 'session_search', 'developer_console', 'list_agents', 'subagent_access', 'list_subagent_models', 'terminal', 'terminal_open', 'terminal_read', 'terminal_list']) {
@@ -73,6 +73,7 @@ test('active tool priority handles nested PTC calls', () => {
   assert.equal(classifyActiveTools([{ name: 'bash', background: true }]), 'tool')
   assert.equal(classifyActiveTools([{ name: 'run_code' }, { name: 'bash', background: true }]), 'tool')
   assert.equal(classifyActiveTools([{ name: 'run_code' }, { name: 'bash', background: true }, { name: 'read' }]), 'file')
+  assert.equal(classifyActiveTools([{ name: 'run_code' }, { name: 'job_output' }]), 'command')
 })
 
 test('derived state follows the required visual priority', () => {
@@ -88,6 +89,7 @@ test('derived state follows the required visual priority', () => {
   assert.equal(deriveSessionState({ running: true }, activity(['run_code', 'subagent'])), 'subagent')
   assert.equal(deriveSessionState({ running: true }, activity(['run_code', 'bash'])), 'command')
   assert.equal(deriveSessionState({ running: true }, { active: [{ id: 'bg', name: 'bash', background: true }] }), 'tool')
+  assert.equal(deriveSessionState({ running: true }, activity(['run_code', 'job_output'])), 'command')
   assert.equal(deriveSessionState({ running: true }, null), 'model')
   assert.equal(deriveSessionState({ running: false, completionUnread: true, completionFailed: false }, activity([])), 'complete')
   assert.equal(deriveSessionState({ running: false, completionUnread: true, completionFailed: false }, activity([])), 'complete')

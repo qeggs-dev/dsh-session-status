@@ -96,6 +96,7 @@ window.__ModuleLoader__.load({
     const COMMAND_TOOLS = new Set([
       'bash', 'pwsh', 'powershell', 'sh', 'zsh', 'fish', 'cmd', 'shell', 'exec',
       'exec_command', 'execute_command', 'run_command', 'run_shell', 'terminal_send',
+      'job_output',
     ])
 
     function toolName(name) {

@@ -9,7 +9,7 @@
 - 按会话独立显示十种状态：模型输出中、文件操作、CUA、工具调用、派发子代理、执行命令、PTC 源代码运行中、等待审批/互动、未读的错误、完成任务。
 - “完成任务”严格对齐 DSH 的未读小绿点：`completionUnread === true` 且未失败；已读后消失。失败且未读（`completionFailed === true`）改由深红的「未读的错误」显示；都不是全部历史成功会话常驻。
 - 工具分类同时覆盖普通 `tool/call` 与面向 PTC `run_code` 的嵌套子调用。
-- 细分工具类：`subagent` / `subagent_fork` 显示黄色「派发子代理」；只有前台等待完成的 `pwsh`、`bash` 与 `terminal_send` 等命令才显示深蓝色「执行命令」；带 `run_in_background: true` 的命令或其它工具保留洋红色。两者复用工具调用的波纹与旋转描边。
+- 细分工具类：`subagent` / `subagent_fork` 显示黄色「派发子代理」；只有前台等待完成的 `pwsh`、`bash` 与 `terminal_send` 等命令，或模型正在调用 `job_output` 时才显示深蓝色「执行命令」；带 `run_in_background: true` 的命令或其它工具保留洋红色。两者复用工具调用的波纹与旋转描边。
 - `completionUnread && completionFailed` 的失败且未读会话显示深红「未读的错误」；已读后消失。
 - 仅在运行 `run_code` 且尚未派发任何子工具调用时，显示**红色 PTC 源代码态**，其余动效与工具调用完全一致；一旦出现子调用，按 CUA > 文件 > 子代理 > 命令 > 其它工具着色。
 - 只给非归档且有状态的会话行及会话面板的「子智能体」活动行加动画；不使用全局浮层，也不替换宿主组件。
